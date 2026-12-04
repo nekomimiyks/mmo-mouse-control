@@ -430,7 +430,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
                         for &slot in row {
-                            if let Some(c) = button_row(ui, slot, cell_w, lit & (1 << slot) != 0, p.buttons[slot], p.gshift_buttons[slot], can_open_editor) { clicked = Some(c); }
+                            if let Some(c) = button_row(ui, slot, cell_w, lit & (1 << slot) != 0, p.buttons[slot], p.gshift_buttons[slot], can_open_editor, &self.custom) { clicked = Some(c); }
                         }
                     });
                 }
@@ -465,16 +465,16 @@ impl App {
             .anchor(egui::Align2::CENTER_TOP, [0.0, 50.0]).show(ctx, |ui| {
             ui.set_width(width);
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::note("現在:")); ui.label(tr(combo_text(&editor.original)));
+                ui.label(theme::note("現在:")); ui.label(assignment_name(editor.original, custom)).on_hover_text(combo_text(&editor.original));
                 ui.add_space(theme::s(16.0));
-                ui.label(theme::note("選択中:")); ui.label(theme::bold(combo_text(&editor.action)));
+                ui.label(theme::note("選択中:")); ui.label(theme::bold(&assignment_name(editor.action, custom))).on_hover_text(combo_text(&editor.action));
             });
             // パネル: マウス / DPI・プロファイル
             theme::panel().show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 theme::header(ui, "マウス", None);
                 ui.horizontal_wrapped(|ui| {
-                    for (action, label) in [(Action::Mouse(1), "左"), (Action::Mouse(2), "右"), (Action::Mouse(3), "中"), (Action::Mouse(4), "戻る"), (Action::Mouse(5), "進む"), (Action::None, "なし")] {
+                    for (action, label) in [(Action::Mouse(1), "左"), (Action::Mouse(2), "右"), (Action::Mouse(3), "中"), (Action::Mouse(4), "ホイールアップ"), (Action::Mouse(5), "ホイールダウン"), (Action::None, "なし")] {
                         if ui.add(toggle(label, editor.action == action)).on_hover_text(tr(action.describe())).clicked() { editor.action = action; }
                     }
                 });
@@ -523,7 +523,7 @@ impl App {
             if overwrite { ui.label(tr("このボタンの割り当てが変更されました。上書きする前に現在の割り当てを確認してください。")); }
             ui.separator();
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::note("選択中:")); ui.label(theme::bold(combo_text(&editor.action)));
+                ui.label(theme::note("選択中:")); ui.label(theme::bold(&assignment_name(editor.action, custom))).on_hover_text(combo_text(&editor.action));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let label = if overwrite { "上書き" } else { "変更" };
                     if ui.push_id(overwrite, |ui| ui.add(primary(label).min_size(egui::vec2(theme::s(90.0), theme::s(30.0))))).inner.clicked() { commit = true; }
@@ -689,7 +689,7 @@ fn column_header(ui: &mut egui::Ui, cell_w: f32) {
 }
 
 /// 1マスに番号・名称、通常、Gシフトを配置し、押された割り当てを返す。
-fn button_row(ui: &mut egui::Ui, slot: usize, cell_w: f32, lit: bool, normal: Action, shifted: Action, editable: bool) -> Option<(usize, bool)> {
+fn button_row(ui: &mut egui::Ui, slot: usize, cell_w: f32, lit: bool, normal: Action, shifted: Action, editable: bool, custom: &[(String, Action)]) -> Option<(usize, bool)> {
     let (row, [name_rect, normal_rect, shifted_rect]) = button_columns(ui, cell_w, theme::s(30.0));
     let fg = if lit { theme::HOT_FG } else { theme::TEXT };
     if lit {
@@ -706,8 +706,11 @@ fn button_row(ui: &mut egui::Ui, slot: usize, cell_w: f32, lit: bool, normal: Ac
             .layout(egui::Layout::left_to_right(egui::Align::Center)));
         if !editable { child.disable(); }
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
-        let short = layout::ellipsize(&combo_text(&action), ((rect.width() / (theme::body_px() * 0.68)) as usize).max(4));
-        if child.add_sized(rect.size(), button(short).truncate()).on_hover_text(tr(action.describe())).clicked() {
+        let name = assignment_name(action, custom);
+        let keys = combo_text(&action);
+        let tooltip = if name == keys { name.clone() } else { format!("{name} ({keys})") };
+        let short = layout::ellipsize(&name, ((rect.width() / (theme::body_px() * 0.68)) as usize).max(4));
+        if child.add_sized(rect.size(), theme::toggle_raw(&short, false).truncate()).on_hover_text(tooltip).clicked() {
             clicked = Some((slot, is_shift));
         }
     }

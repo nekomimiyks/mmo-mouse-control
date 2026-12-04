@@ -46,6 +46,7 @@ pub fn sample(ctx: &egui::Context, language: &str, screen: &str) -> App {
             profile.set_button(slot, false, action);
             profile.set_button(slot, true, action);
         }
+        profile.set_button(5, false, Action::Key { modifiers: 3, usage: 0x17 });
         for (offset, key) in [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 87, 86].into_iter().enumerate() {
             profile.set_button(offset + 8, false, Action::Key { modifiers: 0, usage: key });
             profile.set_button(offset + 8, true, Action::Key { modifiers: 1, usage: key });

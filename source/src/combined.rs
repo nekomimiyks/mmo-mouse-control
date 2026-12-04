@@ -134,6 +134,7 @@ pub struct App {
     g600: gui::App,
     active: Mouse,
     updates: crate::update::Updates,
+    about_open: bool,
     last_availability: (bool, bool),
     watcher: mpsc::Receiver<Connections>,
     m908_detection: Detection,
@@ -153,6 +154,7 @@ impl App {
             g600,
             active: Mouse::default(),
             updates: crate::update::Updates::new(ctx),
+            about_open: false,
             last_availability: (false, false),
             watcher: watch_connections(ctx.clone()),
             m908_detection: Detection::default(),
@@ -259,6 +261,7 @@ impl eframe::App for App {
                     }
                 });
                 self.updates.header(ui);
+                crate::about::link(ui, &mut self.about_open);
                 let mut detection_failed = false;
                 for (name, detection) in [
                     (device::DISPLAY_NAME, &self.m908_detection),
@@ -313,6 +316,7 @@ impl eframe::App for App {
         }
         if !closing && !self.confirm_g600_close {
             self.updates.show(ctx);
+            crate::about::show(ctx, &mut self.about_open);
         }
         if pending || self.close_after_g600 || self.m908.communication_pending() {
             ctx.request_repaint_after(Duration::from_millis(30));

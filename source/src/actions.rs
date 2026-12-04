@@ -149,7 +149,19 @@ pub fn display(text: &str) -> String {
                 decode(encode(keys).expect("検証済みプリセット"))
             )
         }
-        None => text.into(),
+        None => match text {
+            "戻る" => "マウスの戻る".into(),
+            "進む" => "マウスの進む".into(),
+            "ホイール上" => "ホイールアップ".into(),
+            "ホイール下" => "ホイールダウン".into(),
+            _ if text.contains('+') => {
+                let Some(code) = encode(text).ok() else { return text.into(); };
+                g600ctl::shortcuts::DISPLAY_NAMES.iter().find_map(|&(label, keys)| {
+                    (encode(keys).ok() == Some(code)).then_some(label)
+                }).unwrap_or(text).into()
+            }
+            _ => text.into(),
+        },
     }
 }
 fn key_code(key: &str) -> Result<u8, String> {

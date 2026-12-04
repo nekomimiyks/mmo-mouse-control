@@ -554,7 +554,19 @@ impl App {
 /// 「LCtrl+F1」のような組み合わせの表示（「キー 」を付けない）
 fn combo_text(action: &Action) -> String {
     let d = action.describe();
-    tr(d.strip_prefix("キー ").unwrap_or(&d))
+    match d.strip_prefix("キー ").unwrap_or(&d) {
+        "LAlt+Left" => "Alt + ←".into(),
+        "LAlt+Right" => "Alt + →".into(),
+        name => tr(name),
+    }
+}
+
+fn assignment_name(action: Action, custom: &[(String, Action)]) -> String {
+    let keys = combo_text(&action);
+    if let Some((name, _)) = custom.iter().find(|(name, registered)| *registered == action && *name != keys) {
+        return name.clone();
+    }
+    edit::preset_name(action).map(tr).unwrap_or(keys)
 }
 
 /// スライダー（数値は出さない）＋固定幅の数値欄。戻り値は (値が変わった, 確定した)。

@@ -6,11 +6,14 @@ Ferramenta para Windows 10/11 (x64) para configurar mouses com vários botões. 
 
 ## Instalação
 
-Baixe **MMOMouseControl-Setup-0.12.4-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
+Baixe **MMOMouseControl-Setup-0.12.5-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
 
 Durante a atualização, o instalador fecha a cópia instalada antes de substituí-la. Se o aplicativo aguardar uma confirmação, responda e execute o instalador novamente.
 
-## Novidades da versão 0.12.4
+## Novidades da versão 0.12.5
+
+- As ações do mouse G600r são exibidas como Roda para cima e Roda para baixo. Os atalhos do Windows continuam como Voltar (Alt + ←) e Avançar (Alt + →).
+- Sobre mostra a versão e links para os aplicativos do editor.
 
 A instalação cria um atalho na área de trabalho. Na edição do GitHub, use **Configurações de atualização** para ativar a verificação ao iniciar. Ela vem desativada. A Microsoft Store gerencia as atualizações da sua edição. Quando houver uma nova versão, escolha **Atualizar** para baixar e iniciar o instalador verificado.
 

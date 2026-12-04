@@ -413,8 +413,10 @@ impl App {
                                 ("左", "左クリック"),
                                 ("右", "右クリック"),
                                 ("中", "ホイール押下"),
-                                ("戻る", "戻る"),
-                                ("進む", "進む"),
+                                ("マウスの戻る", "戻る"),
+                                ("マウスの進む", "進む"),
+                                ("ホイールアップ", "ホイール上"),
+                                ("ホイールダウン", "ホイール下"),
                                 ("なし", "無効"),
                             ] {
                                 if ui.add(toggle(pal, name, editor.action == action)).clicked() {
@@ -578,8 +580,10 @@ mod tests {
     use super::*;
     #[test]
     fn presets_match_g600_counts_and_are_encodable() {
-        assert_eq!(WINDOWS.len(), 45);
+        assert_eq!(WINDOWS.len(), 47);
         assert_eq!(CHROME.len(), 40);
+        assert!(WINDOWS.contains(&("戻る", "alt+left")));
+        assert!(WINDOWS.contains(&("進む", "alt+right")));
         for (name, action) in WINDOWS.iter().chain(CHROME) {
             assert!(actions::encode(action).is_ok(), "{name}: {action}");
         }

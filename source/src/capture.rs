@@ -11,6 +11,7 @@ pub fn run(language: String, screen: String, output: PathBuf) -> eframe::Result 
         },
         Box::new(move |cc| Ok(Box::new(Capture {
             app: gui::sample(&cc.egui_ctx, &language, &screen),
+            about_open: screen == "about",
             output,
             start: Instant::now(),
             requested: false,
@@ -20,6 +21,7 @@ pub fn run(language: String, screen: String, output: PathBuf) -> eframe::Result 
 
 struct Capture {
     app: gui::App,
+    about_open: bool,
     output: PathBuf,
     start: Instant,
     requested: bool,
@@ -33,9 +35,11 @@ impl eframe::App for Capture {
                 ui.add(egui::Button::new("G600 / G600r").selected(true));
                 let _ = ui.button(m908ctl::device::DISPLAY_NAME);
                 let _ = ui.button(tr("更新設定"));
+                crate::about::link(ui, &mut self.about_open);
             });
         }).response.rect.height();
         self.app.draw(ctx, header);
+        crate::about::show(ctx, &mut self.about_open);
         if !self.requested && self.start.elapsed() >= Duration::from_millis(650) {
             ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::UserData::default()));
             self.requested = true;
