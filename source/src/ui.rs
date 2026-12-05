@@ -1783,24 +1783,50 @@ impl App {
         self.job.is_some() || self.identification.is_some()
     }
 
-    pub fn save_for_update(&mut self) -> Result<(), String> {
-        if self.dirty() {
-            if self.backup_view {
-                let dir = self.draft.with_file_name("backups");
-                std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-                let path = g600ctl::backup::new_path(&dir, "m908-update-draft").with_extension("mmo-draft");
-                g600ctl::storage::write_atomic(&path, model::encode(&self.profiles)?.as_bytes())
-                    .map_err(|error| error.to_string())?;
-            } else {
-                model::save(&self.draft, &self.profiles)?;
-            }
+    fn update_editor_note(&self) -> Option<String> {
+        let edit = self.editor.as_ref()?;
+        if edit.action == edit.original && edit.search.is_empty()
+            && (edit.name.is_empty() || edit.name == edit.last_auto_name)
+            && editor::key_parts(&edit.original) == (edit.modifiers, edit.key.clone())
+        {
+            return None;
         }
-        if self.pointer_pending {
-            if let Some(settings) = self.pointer {
+        Some(format!(
+            "M908 assignment editor draft\nProfile: {}\nButton: {}\nOriginal: {}\nSelected: {}\nKey field: {} (modifiers=0x{:02X})\nName: {}\nSearch: {}\n",
+            self.profile + 1, edit.slot + 1, edit.original, edit.action, edit.key, edit.modifiers,
+            edit.name, edit.search,
+        ))
+    }
+
+    pub fn update_save(&self) -> impl FnOnce() -> Result<(), String> + 'static {
+        let editor_note = self.update_editor_note();
+        let profiles = self.dirty().then(|| self.profiles.clone());
+        let draft = self.draft.clone();
+        let backup_view = self.backup_view;
+        let pointer = self.pointer.filter(|_| self.pointer_pending);
+        move || {
+            let note_result = editor_note.map(|note| {
+                let dir = draft.with_file_name("backups");
+                std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+                let path = g600ctl::backup::new_path(&dir, "m908-assignment-editor");
+                g600ctl::storage::write_atomic(&path, note.as_bytes()).map_err(|error| error.to_string())
+            }).transpose();
+            if let Some(profiles) = profiles {
+                if backup_view {
+                    let dir = draft.with_file_name("backups");
+                    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+                    let path = g600ctl::backup::new_path(&dir, "m908-update-draft").with_extension("mmo-draft");
+                    g600ctl::storage::write_atomic(&path, model::encode(&profiles)?.as_bytes())
+                        .map_err(|error| error.to_string())?;
+                } else {
+                    model::save(&draft, &profiles)?;
+                }
+            }
+            if let Some(settings) = pointer {
                 pointer::write(settings, true)?;
             }
+            note_result.map(|_| ())
         }
-        Ok(())
     }
 
     pub fn update_connection(
@@ -2159,6 +2185,40 @@ mod tests {
         assert_eq!(rectangles[0], rectangles[1]);
         assert_eq!(rectangles[0], rectangles[2]);
     }
+    #[test]
+    fn update_preserves_editor_fields_without_committing_m908_assignment() {
+        let ctx = egui::Context::default();
+        let mut options = Options::parse();
+        options.capture = Some(PathBuf::from("test-preview.png"));
+        options.capture_device = false;
+        let mut app = App::new(&ctx, options);
+        let folder = g600ctl::backup::new_path(&std::env::temp_dir(), "m908-editor-test");
+        app.draft = folder.join("m908.draft");
+        app.saved = app.profiles.clone();
+        app.open_editor(8);
+        assert!(app.update_editor_note().is_none());
+        let editor = app.editor.as_mut().unwrap();
+        editor.action = "Ctrl + C".into();
+        editor.key = "F2".into();
+        editor.modifiers = 2;
+        editor.name = "下書き".into();
+        editor.search = "F1".into();
+        app.update_save()().unwrap();
+        let dir = folder.join("backups");
+        let files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+        assert_eq!(files.len(), 1);
+        let note = std::fs::read_to_string(&files[0]).unwrap();
+        for expected in ["Button: 9", "Selected: Ctrl + C", "Key field: F2 (modifiers=0x02)", "Name: 下書き", "Search: F1"] {
+            assert!(note.contains(expected), "{note}");
+        }
+        assert!(!app.dirty());
+        assert!(!app.draft.exists());
+        assert!(app.job.is_none());
+        std::fs::remove_file(&files[0]).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+        std::fs::remove_dir(folder).unwrap();
+    }
+
     #[test]
     fn invalidates_only_the_selected_m908_when_an_observed_path_disappears() {
         let ctx = egui::Context::default();

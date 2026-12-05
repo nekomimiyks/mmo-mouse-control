@@ -20,13 +20,31 @@ pub fn file(name: &str) -> Result<PathBuf, String> { Ok(data_dir()?.join(name)) 
 
 /// Publish complete settings in one rename, leaving the previous file intact on failure.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let temporary = path.with_extension(format!("tmp-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
-    let result = (|| {
-        let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary)?;
-        output.write_all(bytes)?; output.sync_all()?; drop(output);
-        std::fs::rename(&temporary, path)
-    })();
+    with_temporary(path, |file| file.write_all(bytes), |tmp| std::fs::rename(tmp, path))
+}
+
+fn with_temporary(
+    path: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+    publish: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let target_name = path.file_name().ok_or(std::io::ErrorKind::InvalidInput)?;
+    let (temporary, mut output) = loop {
+        let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
+        let name = format!(".mmo-tmp-{}-{sequence}", std::process::id());
+        if target_name.eq_ignore_ascii_case(std::ffi::OsStr::new(&name)) { continue; }
+        let temporary = path.with_file_name(name);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary) {
+            Ok(file) => break (temporary, file),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    };
+    let written = write(&mut output).and_then(|()| output.sync_all());
+    drop(output);
+    let result = written.and_then(|()| publish(&temporary));
     if result.is_err() { let _ = std::fs::remove_file(&temporary); }
     result
 }
@@ -61,17 +79,38 @@ pub fn migrate_from(legacy: &Path, destination: &Path) -> std::io::Result<()> {
 fn copy_if_missing(source: &Path, destination: &Path) -> std::io::Result<()> {
     match std::fs::symlink_metadata(source) {
         Ok(m) if m.is_file() && !m.file_type().is_symlink() => {
-            match std::fs::OpenOptions::new().write(true).create_new(true).open(destination) {
-                Ok(mut output) => { let mut input = std::fs::File::open(source)?; std::io::copy(&mut input, &mut output)?; }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {},
-                Err(e) => return Err(e),
-            }
+            if destination.try_exists()? { return Ok(()); }
+            let mut input = std::fs::File::open(source)?;
+            with_temporary(destination, |out| std::io::copy(&mut input, out).map(|_| ()), |tmp| {
+                match publish_missing(tmp, destination) {
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => std::fs::remove_file(tmp),
+                    result => result,
+                }
+            })?;
             Ok(())
         }
         Ok(_) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e),
     }
+}
+
+#[cfg(windows)]
+fn publish_missing(temporary: &Path, destination: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    extern "system" { fn MoveFileW(existing: *const u16, new: *const u16) -> i32; }
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain(std::iter::once(0)).collect::<Vec<_>>();
+    if unsafe { MoveFileW(wide(temporary).as_ptr(), wide(destination).as_ptr()) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn publish_missing(temporary: &Path, destination: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(temporary, destination)?;
+    std::fs::remove_file(temporary)
 }
 
 pub fn initialize() -> Result<(), String> {
@@ -123,6 +162,23 @@ mod tests {
         std::fs::write(old.join("g600-custom.txt"), "保存\tctrl+s\n").unwrap();
         migrate_from(&old, &new).unwrap();
         assert_eq!(std::fs::read(new.join("g600-custom.txt")).unwrap(), std::fs::read(old.join("g600-custom.txt")).unwrap());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn interrupted_copy_is_retryable_and_never_overwrites_newer_data() {
+        let base = std::env::temp_dir().join(format!("g600-retry-{}", std::process::id()));
+        std::fs::create_dir_all(&base).unwrap();
+        let path = base.join("custom.txt");
+        assert!(with_temporary(&path, |output| {
+            output.write_all(b"partial")?;
+            Err(std::io::ErrorKind::Interrupted.into())
+        }, |tmp| publish_missing(tmp, &path)).is_err());
+        assert!(!path.exists());
+        assert_eq!(std::fs::read_dir(&base).unwrap().count(), 0);
+        std::fs::write(&path, b"new").unwrap();
+        assert!(with_temporary(&path, |out| out.write_all(b"old"), |tmp| publish_missing(tmp, &path)).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
         std::fs::remove_dir_all(base).unwrap();
     }
 

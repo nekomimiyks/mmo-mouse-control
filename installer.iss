@@ -84,6 +84,8 @@ function OpenProcess(Access: Cardinal; InheritHandle: Integer; ProcessId: Cardin
   external 'OpenProcess@kernel32.dll stdcall';
 function QueryFullProcessImageName(Process: THandle; Flags: Cardinal; ImageName: String; var Size: Cardinal): Integer;
   external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
+function GetPackageFullName(Process: THandle; var Length: Cardinal; Name: NativeUInt): Integer;
+  external 'GetPackageFullName@kernel32.dll stdcall';
 function PostWindowMessage(Window: HWND; Message: Cardinal; WParam, LParam: NativeUInt): Integer;
   external 'PostMessageW@user32.dll stdcall';
 function WaitForSingleObject(Handle: THandle; Milliseconds: Cardinal): Cardinal;
@@ -93,15 +95,13 @@ function CloseHandle(Handle: THandle): Integer;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  TargetPath, ImageName: String;
+  TargetPath, ImageName, LegacySource, UpdateProcess: String;
   Window: HWND;
-  ProcessId, CurrentProcessId, Size: Cardinal;
+  ProcessId, CurrentProcessId, Size, PackageLength: Cardinal;
   Process: THandle;
 begin
   Result := '';
   TargetPath := ExpandConstant('{app}\MMOMouseControl.exe');
-  if not FileExists(TargetPath) then
-    Exit;
   Window := FindWindowByWindowName('MMO Mouse Control');
   if Window = 0 then
     Exit;
@@ -116,8 +116,24 @@ begin
     if QueryFullProcessImageName(Process, 0, ImageName, Size) = 0 then
       Exit;
     SetLength(ImageName, Size);
-    if CompareText(ImageName, TargetPath) <> 0 then
-      Exit; { Leave the Store and portable copies running. }
+    if CompareText(ImageName, TargetPath) <> 0 then begin
+      { An in-app update may have been started by a portable copy. }
+      PackageLength := 0;
+      if GetPackageFullName(Process, PackageLength, 0) <> 15700 then
+        Exit; { Only an unpackaged portable instance may be closed here. }
+      UpdateProcess := ExpandConstant('{param:UPDATEPID|}');
+      if UpdateProcess <> '' then begin
+        if (IntToStr(ProcessId) <> UpdateProcess) or
+           (CompareText(ImageName, ExpandConstant('{param:UPDATEEXE|}')) <> 0) then
+          Exit;
+      end else begin
+        { Releases through 0.12.6 only supply the folder of the running EXE. }
+        LegacySource := ExpandConstant('{param:LEGACYDIR|}');
+        if (LegacySource = '') or
+           (CompareText(ImageName, AddBackslash(LegacySource) + 'MMOMouseControl.exe') <> 0) then
+          Exit;
+      end;
+    end;
     if WaitForSingleObject(Process, 0) = WaitSignaled then
       Exit;
     if (GetWindowThreadProcessId(Window, CurrentProcessId) <> 0) and

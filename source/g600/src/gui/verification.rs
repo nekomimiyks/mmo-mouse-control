@@ -471,6 +471,36 @@ fn reconnect_keeps_assignment_draft_and_marks_external_conflict() {
 }
 
 #[test]
+fn update_preserves_uncommitted_assignment_separately_from_profile_backups() {
+    let (mut app, commands) = fixture();
+    let before = app.edits.clone();
+    app.open_button_editor(8, true, Action::Mouse(1));
+    assert!(app.update_editor_note().is_none());
+    let editor = app.button_editor.as_mut().unwrap();
+    editor.action = Action::Mouse(3);
+    editor.key_mods = 1;
+    editor.key_usage = 6;
+    editor.name = "登録前の名前".into();
+    editor.search = "F2".into();
+    let folder = g600ctl::backup::new_path(&std::env::temp_dir(), "editor-test");
+    std::fs::create_dir(&folder).unwrap();
+    let dest = folder.clone();
+    app.update_save_to(move || Ok(dest.clone()))().unwrap();
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).collect();
+    assert_eq!(files.len(), 1);
+    let note = std::fs::read_to_string(&files[0]).unwrap();
+    for expected in ["Layer: G-Shift", "Button: 9", "modifiers=0x01, usage=0x06", "Name: 登録前の名前", "Search: F2"] {
+        assert!(note.contains(expected), "{note}");
+    }
+    assert!(note.contains(&format!("Selected: {}", combo_text(&Action::Mouse(3)))));
+    assert_eq!(before, app.edits);
+    assert!(!app.has_pending_writes());
+    assert!(commands.try_recv().is_err());
+    std::fs::remove_file(&files[0]).unwrap();
+    std::fs::remove_dir(folder).unwrap();
+}
+
+#[test]
 fn closing_detects_unconfirmed_key_and_name_without_scheduling_a_write() {
     let (mut app, _) = fixture();
     app.open_button_editor(8, false, Action::Mouse(1));

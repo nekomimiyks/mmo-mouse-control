@@ -24,9 +24,11 @@ pub struct Updates {
     checking: Option<mpsc::Receiver<Result<Check, ()>>>,
     result: Option<Result<Check, ()>>,
     save_failed: bool,
-    installing: Option<mpsc::Receiver<bool>>,
+    installing: Option<mpsc::Receiver<InstallerEvent>>,
     launch_status: Option<bool>,
 }
+
+enum InstallerEvent { Started, Finished, Failed }
 
 enum Check {
     Current,
@@ -73,8 +75,10 @@ impl Updates {
         }
         if let Some(channel) = &self.installing {
             match channel.try_recv() {
-                Ok(started) => { self.launch_status = Some(started); self.installing = None; }
-                Err(mpsc::TryRecvError::Disconnected) => { self.launch_status = Some(false); self.installing = None; }
+                Ok(InstallerEvent::Started) => { self.launch_status = Some(true); ui.ctx().request_repaint(); }
+                Ok(InstallerEvent::Finished) => { self.launch_status = None; self.installing = None; }
+                Ok(InstallerEvent::Failed) => { self.launch_status = Some(false); self.installing = None; }
+                Err(mpsc::TryRecvError::Disconnected) => { self.installing = None; self.launch_status = Some(false); }
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }
@@ -99,10 +103,13 @@ impl Updates {
         self.launch_status = None;
         std::thread::spawn(move || {
             let child = launch_installer(&tag);
-            let _ = tx.send(child.is_some());
+            let _ = tx.send(if child.is_some() { InstallerEvent::Started } else { InstallerEvent::Failed });
             ctx.request_repaint();
             if let Some(mut child) = child {
                 let _ = child.wait();
+                // The installer can be cancelled while this instance remains open.
+                let _ = tx.send(InstallerEvent::Finished);
+                ctx.request_repaint();
             }
         });
     }
@@ -153,7 +160,7 @@ impl Updates {
                     Some(Err(())) => { ui.label(tr("更新を確認できませんでした。")); }
                     None => {}
                 }
-                if self.installing.is_some() {
+                if self.installing.is_some() && self.launch_status.is_none() {
                     ui.label(tr("インストーラーを準備中…"));
                 }
                 if let Some(started) = self.launch_status {
@@ -219,6 +226,8 @@ fn launch_installer(tag: &str) -> Option<std::process::Child> {
             include_str!("install_update.ps1")])
         .env("MMO_UPDATE_TAG", tag)
         .env("MMO_UPDATE_FROM", source.parent()?)
+        .env("MMO_UPDATE_PID", std::process::id().to_string())
+        .env("MMO_UPDATE_EXE", &source)
         .stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().ok()?;
     let mut line = String::new();

@@ -199,11 +199,11 @@ pub fn save(path: &Path, profiles: &[Profile; 5]) -> Result<(), String> {
     let data = encode(profiles)?;
     // 古い下書きは置き換え前に退避する。
     if path.exists() {
-        std::fs::copy(path, path.with_extension("draft.bak")).map_err(|e| e.to_string())?;
+        let previous = std::fs::read(path).map_err(|e| e.to_string())?;
+        g600ctl::storage::write_atomic(&path.with_extension("draft.bak"), &previous)
+            .map_err(|e| e.to_string())?;
     }
-    let pending = path.with_extension("pending");
-    std::fs::write(&pending, data).map_err(|e| e.to_string())?;
-    std::fs::rename(pending, path).map_err(|e| e.to_string())
+    g600ctl::storage::write_atomic(path, data.as_bytes()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

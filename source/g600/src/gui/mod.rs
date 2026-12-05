@@ -138,17 +138,45 @@ impl App {
         self.busy || self.in_flight.is_some()
     }
 
-    pub fn save_for_update(&self) -> Result<(), String> {
-        let Some(settings) = self.settings.as_ref().filter(|_| self.dirty().iter().any(|dirty| *dirty)) else {
-            return Ok(());
-        };
+    fn update_editor_note(&self) -> Option<String> {
+        let editor = self.button_editor.as_ref()?;
+        if !editor.has_draft() && editor.search.is_empty() {
+            return None;
+        }
+        let layer = if editor.shifted { "G-Shift" } else { "Normal" };
+        let key = Action::Key { modifiers: editor.key_mods, usage: editor.key_usage };
+        Some(format!(
+            "G600 assignment editor draft\nProfile: {}\nButton: {} ({})\nLayer: {layer}\nOriginal: {}\nSelected: {}\nKey field: {} (modifiers=0x{:02X}, usage=0x{:02X})\nName: {}\nSearch: {}\n",
+            self.tab + 1, editor.slot + 1, button_label(editor.slot), combo_text(&editor.original),
+            combo_text(&editor.action), combo_text(&key), editor.key_mods, editor.key_usage,
+            editor.name, editor.search,
+        ))
+    }
+
+    pub fn update_save(&self) -> impl FnOnce() -> Result<(), String> + 'static {
+        self.update_save_to(g600ctl::storage::backup_dir)
+    }
+
+    fn update_save_to(&self, backup_dir: impl Fn() -> Result<std::path::PathBuf, String> + 'static)
+        -> impl FnOnce() -> Result<(), String> + 'static {
         use g600ctl::{backup, protocol::REPORT_ACTIVE, storage};
-        let active = [REPORT_ACTIVE, (settings.active.profile << 4) | (settings.active.dpi_slot << 1), 0, 0];
-        let draft = backup::encode_profiles(&active, self.edits.iter().map(Vec::as_slice));
-        let path = backup::new_path(&storage::backup_dir()?, "g600-update-draft").with_extension("mmo-backup");
-        // This archive contains only the edited profiles. Opening it through
-        // Backup still requires an explicit choice before writing to the mouse.
-        storage::write_atomic(&path, draft.as_bytes()).map_err(|error| error.to_string())
+        let editor_note = self.update_editor_note();
+        let draft = self.settings.as_ref().filter(|_| self.dirty().iter().any(|dirty| *dirty)).map(|settings| {
+            let active = [REPORT_ACTIVE, (settings.active.profile << 4) | (settings.active.dpi_slot << 1), 0, 0];
+            (active, self.edits.clone())
+        });
+        move || {
+            let note_result = editor_note.map(|note| {
+                let path = backup::new_path(&backup_dir()?, "g600-assignment-editor");
+                storage::write_atomic(&path, note.as_bytes()).map_err(|error| error.to_string())
+            }).transpose();
+            if let Some((active, edits)) = draft {
+                let draft = backup::encode_profiles(&active, edits.iter().map(Vec::as_slice));
+                let path = backup::new_path(&backup_dir()?, "g600-update-draft").with_extension("mmo-backup");
+                storage::write_atomic(&path, draft.as_bytes()).map_err(|error| error.to_string())?;
+            }
+            note_result.map(|_| ())
+        }
     }
 
     pub fn update_connection(&mut self, connected: bool) -> bool {

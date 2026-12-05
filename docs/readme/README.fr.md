@@ -6,16 +6,14 @@ Utilitaire pour Windows 10/11 (x64) permettant de configurer les souris à plusi
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.6-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.7-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.6
+## Nouveautés de la version 0.12.7
 
-- Windows peut désormais rouvrir la version Microsoft Store lorsqu’une mise à jour ferme l’application en cours d’exécution.
-
-- Les actions de la souris G600r affichent Molette vers le haut et Molette vers le bas. Les raccourcis Windows Précédent (Alt + ←) et Suivant (Alt + →) sont conservés.
-- À propos affiche la version et des liens vers les applications de l’éditeur.
+- Les modifications en cours sont enregistrées lors d’une mise à jour du Microsoft Store. Les affectations de boutons non confirmées sont conservées dans un fichier texte du dossier de sauvegarde.
+- Lors d’une mise à jour depuis la version portable, le programme d’installation ferme l’ancienne version avant de transférer les paramètres.
 
 L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
@@ -49,6 +47,8 @@ Les captures illustrent des réglages d’exemple.
 ### Affectation des boutons de la G600r
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
+
+![À propos de l’application 0.12.7](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

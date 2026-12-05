@@ -6,16 +6,14 @@ Herramienta para Windows 10/11 (x64) que permite configurar ratones con varios b
 
 ## Instalación
 
-Descarga **MMOMouseControl-Setup-0.12.6-x64.exe** desde [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) y ejecútalo. Si usabas la versión portátil, selecciona su carpeta durante la instalación. Al terminar, elige **Sí** para abrir la aplicación o **No** para salir.
+Descarga **MMOMouseControl-Setup-0.12.7-x64.exe** desde [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) y ejecútalo. Si usabas la versión portátil, selecciona su carpeta durante la instalación. Al terminar, elige **Sí** para abrir la aplicación o **No** para salir.
 
 Durante una actualización, el instalador cierra la copia instalada antes de reemplazarla. Si la aplicación espera una confirmación, responde y vuelve a ejecutar el instalador.
 
-## Novedades en 0.12.6
+## Novedades en 0.12.7
 
-- Windows puede volver a abrir la edición de Microsoft Store si una actualización cierra la aplicación en ejecución.
-
-- Las acciones de ratón del G600r se muestran como Rueda arriba y Rueda abajo. Los atajos de Windows conservan Atrás (Alt + ←) y Adelante (Alt + →).
-- Acerca de muestra la versión y enlaces a las aplicaciones del editor.
+- Al actualizar desde Microsoft Store se guardan los cambios en curso. Las asignaciones de botones pendientes de confirmar se guardan como texto en la carpeta de copias de seguridad.
+- Al actualizar desde la edición portátil, el instalador cierra la versión anterior antes de transferir los ajustes.
 
 El instalador crea un acceso directo en el escritorio. En la edición de GitHub, puedes activar la búsqueda al iniciar en **Ajustes de actualización**. Está desactivada de forma predeterminada. Microsoft Store gestiona las actualizaciones de su edición. Si hay una versión nueva, elige **Actualizar** para descargar e iniciar el instalador verificado.
 
@@ -49,6 +47,8 @@ Las capturas muestran ajustes de ejemplo.
 ### Asignación de botones del G600r
 
 ![Asignación de botones del G600r](../../screenshots/localized/es/buttons.png)
+
+![Acerca de la aplicación 0.12.7](../../screenshots/localized/es/about.png)
 
 ## Compilar desde el código fuente
 

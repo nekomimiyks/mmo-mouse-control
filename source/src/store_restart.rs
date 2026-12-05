@@ -61,6 +61,22 @@ impl StoreRestart {
         }
     }
 
+    pub fn captures_edits(&self) -> bool {
+        #[cfg(windows)]
+        return self.window.is_some();
+        #[cfg(not(windows))]
+        false
+    }
+
+    pub fn set_save(&self, save: Box<dyn FnOnce()>) {
+        #[cfg(windows)]
+        if let Some(window) = &self.window {
+            window.save.set(Some(save));
+        }
+        #[cfg(not(windows))]
+        let _ = save;
+    }
+
     pub fn closing_since(&self) -> Option<Instant> {
         #[cfg(windows)]
         return self.window.as_ref().and_then(|window| window.closing_since.get());
@@ -83,6 +99,7 @@ pub fn diagnostic(message: &str) {
 struct UpdateWindow {
     handle: Cell<HWND>,
     update_query: Cell<bool>,
+    save: Cell<Option<Box<dyn FnOnce()>>>,
     closing_since: Cell<Option<Instant>>,
 }
 
@@ -92,6 +109,7 @@ impl UpdateWindow {
         let window = Box::new(Self {
             handle: Cell::new(handle),
             update_query: Cell::new(false),
+            save: Cell::new(None),
             closing_since: Cell::new(None),
         });
         let id = (&*window as *const Self) as usize;
@@ -101,6 +119,14 @@ impl UpdateWindow {
         } else {
             window.handle.set(std::ptr::null_mut());
             None
+        }
+    }
+
+    fn begin_close(&self) {
+        self.closing_since.set(Some(Instant::now()));
+        // Windows can terminate the process as soon as WM_ENDSESSION returns.
+        if let Some(save) = self.save.take() {
+            save();
         }
     }
 
@@ -124,7 +150,7 @@ impl UpdateWindow {
             WM_ENDSESSION => {
                 window.update_query.set(false);
                 if wparam != 0 && is_update && window.closing_since.get().is_none() {
-                    window.closing_since.set(Some(Instant::now()));
+                    window.begin_close();
                     // Wake eframe through its normal close event, after returning to Windows.
                     unsafe { PostMessageW(handle, WM_CLOSE, 0, 0) };
                     return 0;
@@ -132,7 +158,7 @@ impl UpdateWindow {
             }
             WM_CLOSE if window.update_query.replace(false) && window.closing_since.get().is_none() => {
                 // The Store may send WM_CLOSE as a fallback after the update query.
-                window.closing_since.set(Some(Instant::now()));
+                window.begin_close();
             }
             WM_NCDESTROY => {
                 unsafe { RemoveWindowSubclass(handle, Some(Self::message), id) };
@@ -170,7 +196,26 @@ mod tests {
     }
 
     #[test]
-    fn update_shutdown_requires_confirmation_or_the_store_close_fallback() {
+    fn store_close_fallback_finishes_save_before_destroying_window() {
+        let class = g600ctl::gui::single::wide("STATIC");
+        let handle = unsafe {
+            CreateWindowExW(0, class.as_ptr(), std::ptr::null(), 0, 0, 0, 0, 0,
+                std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null())
+        };
+        assert!(!handle.is_null());
+        let window = UpdateWindow::attach(handle).expect("subclass");
+        let saved = std::rc::Rc::new(Cell::new(false));
+        let signal = saved.clone();
+        window.save.set(Some(Box::new(move || signal.set(true))));
+        unsafe { SendMessageW(handle, WM_QUERYENDSESSION, 0, ENDSESSION_CLOSEAPP as LPARAM) };
+        assert!(!saved.get());
+        unsafe { SendMessageW(handle, WM_CLOSE, 0, 0) };
+        assert!(saved.get());
+        assert!(window.handle.get().is_null());
+    }
+
+    #[test]
+    fn update_shutdown_requires_confirmation() {
         let class = g600ctl::gui::single::wide("STATIC");
         let handle = unsafe {
             CreateWindowExW(0, class.as_ptr(), std::ptr::null(), 0, 0, 0, 0, 0,
@@ -179,6 +224,9 @@ mod tests {
         assert!(!handle.is_null());
         let window = UpdateWindow::attach(handle).expect("subclass");
         let send = |message, wparam, flags| unsafe { SendMessageW(handle, message, wparam, flags) };
+        let saved = std::rc::Rc::new(Cell::new(false));
+        let signal = saved.clone();
+        window.save.set(Some(Box::new(move || signal.set(true))));
         let update = ENDSESSION_CLOSEAPP as LPARAM;
         send(WM_QUERYENDSESSION, 0, update);
         assert!(window.closing_since.get().is_none());
@@ -188,7 +236,9 @@ mod tests {
         send(WM_ENDSESSION, 1, (ENDSESSION_CLOSEAPP | ENDSESSION_LOGOFF) as LPARAM);
         assert!(window.closing_since.get().is_none());
         send(WM_QUERYENDSESSION, 0, update);
+        assert!(!saved.get());
         send(WM_ENDSESSION, 1, update);
+        assert!(saved.get(), "save must finish before WM_ENDSESSION returns");
         assert!(window.closing_since.get().is_some());
         unsafe { DestroyWindow(handle) };
         assert!(window.handle.get().is_null());

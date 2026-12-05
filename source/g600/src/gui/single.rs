@@ -19,12 +19,14 @@ mod sys {
     pub const SW_RESTORE: i32 = 9;
     #[link(name = "kernel32")]
     extern "system" {
-        pub fn CreateMutexW(attrs: *mut c_void, initial_owner: i32, name: *const u16) -> isize;
+        pub fn CreateMutexExW(attrs: *mut c_void, name: *const u16, flags: u32, access: u32) -> isize;
+        pub fn CloseHandle(handle: isize) -> i32;
         pub fn GetLastError() -> u32;
     }
     #[link(name = "user32")]
     extern "system" {
         pub fn FindWindowW(class: *const u16, title: *const u16) -> isize;
+        pub fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, flags: u32) -> i32;
         pub fn IsIconic(hwnd: isize) -> i32;
         pub fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
         pub fn SetForegroundWindow(hwnd: isize) -> i32;
@@ -35,13 +37,15 @@ mod sys {
 #[cfg(target_os = "windows")]
 pub fn acquire() -> Option<InstanceGuard> {
     let name = wide(MUTEX_NAME);
-    let handle = unsafe { sys::CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr()) };
-    let already = unsafe { sys::GetLastError() } == sys::ERROR_ALREADY_EXISTS;
+    let handle = unsafe { sys::CreateMutexExW(std::ptr::null_mut(), name.as_ptr(), 0, 0x0010_0000 /* SYNCHRONIZE */) };
+    let error = unsafe { sys::GetLastError() };
     if handle == 0 {
-        // ミューテックスを作れない場合は多重起動の判定をせずに起動する
-        return Some(InstanceGuard(0));
+        let message = wide(&std::io::Error::from_raw_os_error(error as i32).to_string());
+        unsafe { sys::MessageBoxW(0, message.as_ptr(), wide(WINDOW_TITLE).as_ptr(), 0x10); }
+        return None;
     }
-    if !already { return Some(InstanceGuard(handle)); }
+    if error != sys::ERROR_ALREADY_EXISTS { return Some(InstanceGuard(handle)); }
+    drop(InstanceGuard(handle));
     let title = wide(WINDOW_TITLE);
     // 既存のプロセスがまだウィンドウを作っている最中のこともあるので少し待って探す
     for _ in 0..20 {
@@ -56,6 +60,13 @@ pub fn acquire() -> Option<InstanceGuard> {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
     None
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for InstanceGuard {
+    fn drop(&mut self) {
+        unsafe { sys::CloseHandle(self.0); }
+    }
 }
 
 #[cfg(not(target_os = "windows"))]

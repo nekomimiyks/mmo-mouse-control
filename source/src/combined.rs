@@ -145,7 +145,7 @@ pub struct App {
     confirm_g600_close: bool,
     discard_g600_on_close: bool,
     restart: StoreRestart,
-    update_data_saved: bool,
+    update_drained: bool,
 }
 
 impl App {
@@ -167,7 +167,7 @@ impl App {
             confirm_g600_close: false,
             discard_g600_on_close: false,
             restart,
-            update_data_saved: false,
+            update_drained: false,
         }
     }
 
@@ -187,7 +187,7 @@ impl App {
     }
 
     fn close_for_update(&mut self, ctx: &egui::Context, since: std::time::Instant) {
-        if !self.update_data_saved {
+        if !self.update_drained {
             // Allow work already sent to the mice to finish, including restoring
             // the temporary M908 button-identification profile. Do not draw or
             // flush auto-apply queues while Windows is closing the application.
@@ -200,12 +200,7 @@ impl App {
                 ctx.request_repaint_after(Duration::from_millis(30));
                 return;
             }
-            for result in [self.m908.save_for_update(), self.g600.save_for_update()] {
-                if let Err(error) = result {
-                    crate::store_restart::diagnostic(&format!("Update shutdown save: {error}"));
-                }
-            }
-            self.update_data_saved = true;
+            self.update_drained = true;
         }
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
@@ -349,6 +344,19 @@ impl eframe::App for App {
         if !closing && !self.confirm_g600_close {
             self.updates.show(ctx);
             crate::about::show(ctx, &mut self.about_open);
+        }
+        if self.restart.captures_edits() && self.restart.closing_since().is_none() {
+            // A native dialog may dispatch shutdown messages inside a UI frame.
+            // Give the handler owned state so it can save without borrowing the UI.
+            let m908 = self.m908.update_save();
+            let g600 = self.g600.update_save();
+            self.restart.set_save(Box::new(move || {
+                for result in [m908(), g600()] {
+                    if let Err(error) = result {
+                        crate::store_restart::diagnostic(&format!("Update shutdown save: {error}"));
+                    }
+                }
+            }));
         }
         if pending || self.close_after_g600 || self.m908.communication_pending() {
             ctx.request_repaint_after(Duration::from_millis(30));

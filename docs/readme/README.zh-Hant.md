@@ -6,16 +6,14 @@
 
 ## 安裝
 
-從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.6-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
+從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.7-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
 
 更新時，安裝程式會先關閉正在執行的已安裝版本。如果應用程式正在等待確認，請完成確認後重新執行安裝程式。
 
-## 0.12.6 更新內容
+## 0.12.7 更新內容
 
-- 如果更新關閉了正在執行的應用程式，Windows 現在可以在更新後重新開啟 Microsoft Store 版。
-
-- G600r 的滑鼠操作顯示為滾輪向上和滾輪向下。Windows 快捷鍵保留上一頁（Alt + ←）和下一頁（Alt + →）。
-- 在關於頁面可查看版本和發行者應用程式連結。
+- Microsoft Store 更新時會儲存正在編輯的設定。尚未確認的按鈕指派會以文字檔儲存在備份資料夾中。
+- 從可攜版更新時，安裝程式會先關閉舊版應用程式，再移轉設定。
 
 安裝時建立桌面捷徑。GitHub 版可在 **更新設定** 中開啟啟動時檢查更新，預設關閉。商店版由 Microsoft Store 管理更新。 找到新版本時，選擇 **更新** 即可下載並啟動經過驗證的安裝程式。
 
@@ -49,6 +47,8 @@
 ### G600r 按鍵指派
 
 ![G600r 按鍵指派](../../screenshots/localized/zh-Hant/buttons.png)
+
+![關於應用程式 0.12.7](../../screenshots/localized/zh-Hant/about.png)
 
 ## 從原始碼建置
 

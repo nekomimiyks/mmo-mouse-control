@@ -6,16 +6,14 @@ Ferramenta para Windows 10/11 (x64) para configurar mouses com vários botões. 
 
 ## Instalação
 
-Baixe **MMOMouseControl-Setup-0.12.6-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
+Baixe **MMOMouseControl-Setup-0.12.7-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
 
 Durante a atualização, o instalador fecha a cópia instalada antes de substituí-la. Se o aplicativo aguardar uma confirmação, responda e execute o instalador novamente.
 
-## Novidades da versão 0.12.6
+## Novidades da versão 0.12.7
 
-- O Windows pode reabrir a versão da Microsoft Store quando uma atualização fecha o aplicativo em execução.
-
-- As ações do mouse G600r são exibidas como Roda para cima e Roda para baixo. Os atalhos do Windows continuam como Voltar (Alt + ←) e Avançar (Alt + →).
-- Sobre mostra a versão e links para os aplicativos do editor.
+- As atualizações pela Microsoft Store salvam as alterações em andamento. As atribuições de botões ainda não confirmadas ficam em um arquivo de texto na pasta de backup.
+- Ao atualizar a edição portátil, o instalador fecha a versão anterior antes de transferir as configurações.
 
 A instalação cria um atalho na área de trabalho. Na edição do GitHub, use **Configurações de atualização** para ativar a verificação ao iniciar. Ela vem desativada. A Microsoft Store gerencia as atualizações da sua edição. Quando houver uma nova versão, escolha **Atualizar** para baixar e iniciar o instalador verificado.
 
@@ -49,6 +47,8 @@ As capturas mostram configurações de exemplo.
 ### Atribuição de botões do G600r
 
 ![Atribuição de botões do G600r](../../screenshots/localized/pt/buttons.png)
+
+![Sobre o aplicativo 0.12.7](../../screenshots/localized/pt/about.png)
 
 ## Compilar a partir do código-fonte
 

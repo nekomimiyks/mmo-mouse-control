@@ -30,6 +30,7 @@ try {
     }
 
     $arguments = '/LEGACYDIR="' + $env:MMO_UPDATE_FROM + '"'
+    $arguments += ' /UPDATEPID=' + $env:MMO_UPDATE_PID + ' /UPDATEEXE="' + $env:MMO_UPDATE_EXE + '"'
     $setup = Start-Process -FilePath $installer -ArgumentList $arguments -PassThru
     [Console]::WriteLine('started')
     $setup.WaitForExit()

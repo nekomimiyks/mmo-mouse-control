@@ -6,16 +6,14 @@ Windows 10/11(x64)용 다중 버튼 마우스 설정 도구입니다. 버튼 할
 
 ## 설치
 
-[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.6-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
+[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.7-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
 
 업데이트할 때 설치 프로그램이 실행 중인 설치본을 먼저 종료합니다. 앱에 확인 창이 열려 있다면 응답한 뒤 설치 프로그램을 다시 실행하세요.
 
-## 0.12.6 변경 사항
+## 0.12.7 변경 사항
 
-- 업데이트로 실행 중인 앱이 종료되면 Windows에서 Microsoft Store 버전을 다시 열 수 있습니다.
-
-- G600r의 마우스 동작은 휠 위로와 휠 아래로 표시됩니다. Windows 단축키 뒤로(Alt + ←)와 앞으로(Alt + →)는 유지됩니다.
-- 앱 정보에서 버전과 게시자의 앱 링크를 확인할 수 있습니다.
+- Microsoft Store 업데이트 시 편집 중인 설정을 저장합니다. 확정하지 않은 버튼 할당은 백업 폴더에 텍스트 파일로 저장됩니다.
+- 포터블 버전에서 업데이트할 때 기존 앱을 종료한 후 설정을 이전합니다.
 
 설치 시 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 **업데이트 설정**에서 시작 시 확인을 켤 수 있습니다. 기본적으로 꺼져 있습니다. Store 버전은 Microsoft Store에서 업데이트합니다. 새 버전이 있으면 **업데이트**를 눌러 검증된 설치 프로그램을 내려받아 실행합니다.
 
@@ -49,6 +47,8 @@ Windows 10/11(x64)용 다중 버튼 마우스 설정 도구입니다. 버튼 할
 ### G600r 버튼 할당
 
 ![G600r 버튼 할당](../../screenshots/localized/ko/buttons.png)
+
+![앱 정보 0.12.7](../../screenshots/localized/ko/about.png)
 
 ## 소스에서 빌드
 
