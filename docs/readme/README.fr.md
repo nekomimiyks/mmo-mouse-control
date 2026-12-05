@@ -6,11 +6,13 @@ Utilitaire pour Windows 10/11 (x64) permettant de configurer les souris à plusi
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.5-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.6-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.5
+## Nouveautés de la version 0.12.6
+
+- Windows peut désormais rouvrir la version Microsoft Store lorsqu’une mise à jour ferme l’application en cours d’exécution.
 
 - Les actions de la souris G600r affichent Molette vers le haut et Molette vers le bas. Les raccourcis Windows Précédent (Alt + ←) et Suivant (Alt + →) sont conservés.
 - À propos affiche la version et des liens vers les applications de l’éditeur.

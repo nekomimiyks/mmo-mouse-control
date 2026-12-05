@@ -12,13 +12,15 @@ Windows 10 / 11（x64）向けの多ボタンマウス設定ツールです。
 
 ## インストール
 
-1. [最新リリース](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)から **MMOMouseControl-Setup-0.12.5-x64.exe** をダウンロードして実行します。
+1. [最新リリース](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)から **MMOMouseControl-Setup-0.12.6-x64.exe** をダウンロードして実行します。
 2. 旧ポータブル版から移行する場合は、インストーラーで以前の `MMOMouseControl.exe` があるフォルダーを指定します。
 3. 完了画面の後に表示される確認で、今すぐ起動する場合は「はい」、後で起動する場合は「いいえ」を選びます。後からはスタートメニューで開けます。
 
 更新時は、インストーラーが起動中のインストール版を終了してから更新します。アプリが設定の確認を待っている場合は、確認を済ませて終了し、インストーラーを実行し直してください。
 
-## 0.12.5の変更
+## 0.12.6の変更
+
+- Microsoft Store版は、起動中のアプリが更新のために終了した場合、更新後にWindowsから再起動できるようになりました。
 
 - G600rのボタン割り当てで、マウス操作は「ホイールアップ／ダウン」、Windowsショートカットは「戻る（Alt + ←）」「進む（Alt + →）」と表示します。
 - 「アプリについて」でバージョンと公開アプリのリンクを確認できます。
@@ -37,7 +39,7 @@ G600 / G600rの設定画面は、日本語、英語、中国語（簡体字・�
 
 ## スクリーンショット
 
-0.12.5のサンプル設定を表示しています。
+0.12.6のサンプル設定を表示しています。
 
 ### バックアップ復元の確認
 
@@ -81,4 +83,4 @@ WindowsでRust GNUツールチェーン、MinGWのリソースコンパイラ、
 
 インストーラーを作るには、Inno Setupを用意し、ビルド後に **./build-installer.ps1** を実行します。
 
-[配布版に対応するソース v0.12.5](https://github.com/nekomimiyks/mmo-mouse-control/archive/refs/tags/v0.12.5.zip) · [ライセンス](LICENSE) · [プライバシーポリシー](PRIVACY.md)
+[配布版に対応するソース v0.12.6](https://github.com/nekomimiyks/mmo-mouse-control/archive/refs/tags/v0.12.6.zip) · [ライセンス](LICENSE) · [プライバシーポリシー](PRIVACY.md)

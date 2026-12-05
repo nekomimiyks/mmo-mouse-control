@@ -5,6 +5,7 @@ mod combined;
 mod capture;
 mod pointer;
 mod settings_backup;
+mod store_restart;
 mod theme;
 mod ui;
 mod update;
@@ -71,7 +72,8 @@ fn main() -> eframe::Result {
                 return Ok(Box::new(combined::Preview(m908)));
             }
             let g600 = gui::App::new(ctx);
-            Ok(Box::new(combined::App::new(ctx, m908, g600)))
+            let restart = store_restart::StoreRestart::register(cc);
+            Ok(Box::new(combined::App::new(ctx, m908, g600, restart)))
         }),
     )
 }

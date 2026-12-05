@@ -6,11 +6,13 @@ Ein Tool für Windows 10/11 (x64) zur Konfiguration von Mäusen mit mehreren Tas
 
 ## Installation
 
-Lade **MMOMouseControl-Setup-0.12.5-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
+Lade **MMOMouseControl-Setup-0.12.6-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
 
 Beim Aktualisieren beendet das Setup die laufende installierte App vor dem Austausch. Wenn die App auf eine Bestätigung wartet, bestätige sie und starte das Setup erneut.
 
-## Neu in 0.12.5
+## Neu in 0.12.6
+
+- Windows kann die Microsoft-Store-Version nach einem Update erneut öffnen, wenn die laufende App für das Update beendet wurde.
 
 - Die Tastenbelegung der G600r zeigt Mausrad nach oben und Mausrad nach unten an. Die Windows-Tastenkürzel Zurück (Alt + ←) und Vorwärts (Alt + →) bleiben verfügbar.
 - Unter Info stehen die Version und Links zu den Apps des Herausgebers.

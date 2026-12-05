@@ -1,4 +1,4 @@
-use crate::ui;
+use crate::{store_restart::StoreRestart, ui};
 use eframe::egui;
 use g600ctl::gui;
 use m908ctl::device;
@@ -144,10 +144,12 @@ pub struct App {
     close_after_g600: bool,
     confirm_g600_close: bool,
     discard_g600_on_close: bool,
+    restart: StoreRestart,
+    update_data_saved: bool,
 }
 
 impl App {
-    pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App) -> Self {
+    pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App, restart: StoreRestart) -> Self {
         g600.activate(ctx);
         Self {
             m908,
@@ -164,6 +166,8 @@ impl App {
             close_after_g600: false,
             confirm_g600_close: false,
             discard_g600_on_close: false,
+            restart,
+            update_data_saved: false,
         }
     }
 
@@ -181,10 +185,38 @@ impl App {
         }
         ctx.request_repaint();
     }
+
+    fn close_for_update(&mut self, ctx: &egui::Context, since: std::time::Instant) {
+        if !self.update_data_saved {
+            // Allow work already sent to the mice to finish, including restoring
+            // the temporary M908 button-identification profile. Do not draw or
+            // flush auto-apply queues while Windows is closing the application.
+            self.m908.suspend();
+            self.m908.tick(ctx);
+            self.g600.tick();
+            let busy = self.m908.update_shutdown_pending() || self.g600.communication_pending();
+            if busy && since.elapsed() < Duration::from_secs(20) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.request_repaint_after(Duration::from_millis(30));
+                return;
+            }
+            for result in [self.m908.save_for_update(), self.g600.save_for_update()] {
+                if let Err(error) = result {
+                    crate::store_restart::diagnostic(&format!("Update shutdown save: {error}"));
+                }
+            }
+            self.update_data_saved = true;
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
 }
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if let Some(since) = self.restart.closing_since() {
+            self.close_for_update(ctx, since);
+            return;
+        }
         self.m908.tick(ctx);
         self.g600.tick();
         let closing = ctx.input(|i| i.viewport().close_requested());

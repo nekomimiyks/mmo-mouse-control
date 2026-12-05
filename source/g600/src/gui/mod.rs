@@ -138,6 +138,19 @@ impl App {
         self.busy || self.in_flight.is_some()
     }
 
+    pub fn save_for_update(&self) -> Result<(), String> {
+        let Some(settings) = self.settings.as_ref().filter(|_| self.dirty().iter().any(|dirty| *dirty)) else {
+            return Ok(());
+        };
+        use g600ctl::{backup, protocol::REPORT_ACTIVE, storage};
+        let active = [REPORT_ACTIVE, (settings.active.profile << 4) | (settings.active.dpi_slot << 1), 0, 0];
+        let draft = backup::encode_profiles(&active, self.edits.iter().map(Vec::as_slice));
+        let path = backup::new_path(&storage::backup_dir()?, "g600-update-draft").with_extension("mmo-backup");
+        // This archive contains only the edited profiles. Opening it through
+        // Backup still requires an explicit choice before writing to the mouse.
+        storage::write_atomic(&path, draft.as_bytes()).map_err(|error| error.to_string())
+    }
+
     pub fn update_connection(&mut self, connected: bool) -> bool {
         if self.communication_pending() {
             return false;

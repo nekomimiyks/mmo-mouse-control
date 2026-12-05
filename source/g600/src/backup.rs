@@ -9,10 +9,14 @@ pub fn save_settings(settings: &crate::device::ReadSettings, path: &std::path::P
 }
 
 pub fn encode_settings(settings: &crate::device::ReadSettings) -> String {
+    encode_profiles(&settings.active_raw, settings.profiles.iter().map(|profile| profile.raw.as_slice()))
+}
+
+pub(crate) fn encode_profiles<'a>(active: &[u8], profiles: impl IntoIterator<Item = &'a [u8]>) -> String {
     let mut out = String::from("# g600ctl backup v1\n");
-    out += &format!("{}\n", hex(&settings.active_raw));
-    for profile in &settings.profiles {
-        out += &format!("{}\n", hex(&profile.raw));
+    out += &format!("{}\n", hex(active));
+    for profile in profiles {
+        out += &format!("{}\n", hex(profile));
     }
     out
 }

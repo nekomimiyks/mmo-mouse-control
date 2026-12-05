@@ -1779,6 +1779,30 @@ impl App {
                     || self.pending_backup.is_some()))
     }
 
+    pub fn update_shutdown_pending(&self) -> bool {
+        self.job.is_some() || self.identification.is_some()
+    }
+
+    pub fn save_for_update(&mut self) -> Result<(), String> {
+        if self.dirty() {
+            if self.backup_view {
+                let dir = self.draft.with_file_name("backups");
+                std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+                let path = g600ctl::backup::new_path(&dir, "m908-update-draft").with_extension("mmo-draft");
+                g600ctl::storage::write_atomic(&path, model::encode(&self.profiles)?.as_bytes())
+                    .map_err(|error| error.to_string())?;
+            } else {
+                model::save(&self.draft, &self.profiles)?;
+            }
+        }
+        if self.pointer_pending {
+            if let Some(settings) = self.pointer {
+                pointer::write(settings, true)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn update_connection(
         &mut self,
         paths: &[std::ffi::CString],
