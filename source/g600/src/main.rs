@@ -24,6 +24,7 @@ g600ctl - G600 / G600r 制御ツール
   g600ctl diag descriptor      設定用HIDレポートディスクリプタを表示
 
 書き込み（実行前に自動で backups フォルダへバックアップします）:
+  g600ctl recover-buttons <1-3>   設定本体を書き換えず使用中のプロファイルを再選択
   g600ctl profile <1-3>                          使用するプロファイルを切り替え
   g600ctl set <1-3> dpi 400,1200,2000,3200 [--default 2]
                                                  DPI（最大4つ、200〜8200、0で無効）
@@ -106,6 +107,14 @@ fn run(args: &[String]) -> Result<(), String> {
         "show" => {
             let dev = open_g600(&api, pid)?;
             show(&dev, raw)
+        }
+        "recover-buttons" if positional.len() == 2 && pid == PRODUCT_G600 => {
+            let profile = positional[1].parse::<u8>().ok().filter(|p| (1..=3).contains(p))
+                .ok_or("プロファイル番号は1〜3です")? - 1;
+            let dev = open_g600(&api, pid)?;
+            let settings = operations::recover_buttons(&dev, Some(profile))?;
+            println!("再適用・読み戻し一致: プロファイル{} / DPIスロット{}", settings.active.profile + 1, settings.active.dpi_slot + 1);
+            Ok(())
         }
         "backup" => {
             let dev = open_g600(&api, pid)?;

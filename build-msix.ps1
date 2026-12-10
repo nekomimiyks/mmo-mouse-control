@@ -57,12 +57,16 @@ try {
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-         IgnorableNamespaces="uap rescap">
+         xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+         IgnorableNamespaces="uap rescap virtualization">
   <Identity Name="$PackageIdentityName" Publisher="CN=5AE6A6DC-E993-473F-B455-E28AB21B84A6" Version="$version.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>MMO Mouse Control</DisplayName>
     <PublisherDisplayName>$escapedPublisherDisplayName</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
+    <virtualization:RegistryWriteVirtualization><virtualization:ExcludedKeys>
+      <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Lighting\Devices</virtualization:ExcludedKey>
+    </virtualization:ExcludedKeys></virtualization:RegistryWriteVirtualization>
   </Properties>
   <Resources><Resource Language="en-us" /><Resource Language="ja-jp" /></Resources>
   <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
@@ -72,7 +76,7 @@ try {
           Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent" />
     </Application>
   </Applications>
-  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+  <Capabilities><rescap:Capability Name="runFullTrust" /><rescap:Capability Name="unvirtualizedResources" /></Capabilities>
 </Package>
 "@ | Set-Content -LiteralPath (Join-Path $stage 'AppxManifest.xml') -Encoding utf8
     & $MakeAppx pack /d $stage /p $output /o

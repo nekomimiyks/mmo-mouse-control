@@ -210,6 +210,7 @@ fn disconnected_screen_still_offers_to_open_a_backup() {
     theme::apply(&ctx);
     let (mut app, commands) = fixture();
     assert!(app.update_connection(false));
+    assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
     let output = ctx.run(egui::RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| app.body(ui, false));
     });
@@ -232,6 +233,7 @@ fn interrupted_write_leaves_unsaved_edits_available_after_reconnect() {
     app.in_flight = None;
     app.auto_enabled = false;
     assert!(app.update_connection(false));
+    assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
     assert!(!app.has_pending_writes());
     assert!(app.unsaved_device_edits());
 
@@ -349,6 +351,7 @@ fn remembers_latest_edit_when_the_previous_write_lost_readback() {
         assert!(app.unsaved_device_edits());
         assert!(!app.has_pending_writes());
         assert!(app.update_connection(false));
+        assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
         assert_eq!(app.edits[0][1], desired);
         assert!(app.update_connection(true));
         assert!(matches!(commands.try_recv(), Ok(Command::Connect(Some(device))) if device == identity("A")));
@@ -368,6 +371,7 @@ fn reconnect_does_not_transfer_edits_to_another_g600() {
     let (mut app, commands) = fixture();
     app.edits[0][1] = 35;
     assert!(app.update_connection(false));
+    assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
     assert!(app.update_connection(true));
     assert!(matches!(commands.try_recv(), Ok(Command::Connect(Some(device))) if device == identity("A")));
 
@@ -391,6 +395,7 @@ fn reconnect_restores_an_open_editor_for_the_original_g600() {
     assert!(!app.unsaved_device_edits());
 
     assert!(app.update_connection(false));
+    assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
     assert!(app.update_connection(true));
     assert!(matches!(commands.try_recv(), Ok(Command::Connect(Some(device))) if device == identity("A")));
     let mut moved = identity("A");
@@ -648,4 +653,27 @@ fn backup_dialog_buttons_choose_write_or_preview_and_disable_unavailable_write()
         }
         assert_eq!(choice, expected, "{label}/{ready}");
     }
+}
+
+#[test]
+fn reconnect_only_reads_the_mouse_and_preserves_pending_edits() {
+    let (mut app, rx) = fixture();
+    assert!(app.update_connection(true));
+    assert!(matches!(rx.try_recv(), Ok(Command::Connect(None))));
+    app.busy = false;
+    let settings = fixture().0.settings.unwrap();
+    app.handle(connected(settings));
+    assert!(app.update_connection(false));
+    assert!(matches!(rx.try_recv(), Ok(Command::Disconnect)));
+    assert!(app.update_connection(true));
+    assert!(matches!(rx.try_recv(), Ok(Command::Connect(None))));
+    assert!(rx.try_recv().is_err());
+
+    let (mut edited, rx) = fixture();
+    edited.edits[0][1] ^= 1;
+    assert!(edited.update_connection(false));
+    assert!(matches!(rx.try_recv(), Ok(Command::Disconnect)));
+    assert!(edited.update_connection(true));
+    assert!(matches!(rx.try_recv(), Ok(Command::Connect(Some(id))) if id == identity("A")));
+    assert!(rx.try_recv().is_err());
 }

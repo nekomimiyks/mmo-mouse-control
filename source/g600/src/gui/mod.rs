@@ -179,12 +179,26 @@ impl App {
         }
     }
 
+    fn recovery_ready(&self) -> bool {
+        self.connected && self.settings.is_some() && !self.communication_pending()
+            && self.backup_path.is_none() && !self.preserve_device_work()
+            && self.confirm.is_none() && self.backup_confirmation.is_none()
+    }
+
+    pub fn needs_connection_retry(&self) -> bool {
+        !self.connected && !self.communication_pending() && self.confirm.is_none()
+            && self.backup_confirmation.is_none()
+            && self.editing_device().is_none_or(|device| device.serial.is_some())
+    }
+
     pub fn update_connection(&mut self, connected: bool) -> bool {
         if self.communication_pending() {
             return false;
         }
         let preserve_edits = self.preserve_device_work();
         self.connected = false;
+        self.last_sent.clear();
+        self.held = winkeys::Held::default();
         self.button_presses.bind(None);
         self.confirm = None;
         if let Some((identity, _)) = self.backup_confirmation.as_mut() { *identity = None; }
@@ -197,6 +211,7 @@ impl App {
             }
             self.send(Command::Connect(self.editing_device()));
         } else {
+            let _ = self.commands.send(Command::Disconnect);
             if let Some(editor) = &mut self.button_editor {
                 editor.capture = false;
             }
@@ -479,7 +494,7 @@ impl App {
             }
         }
         if held != self.held {
-            if press::is_pressed(&held) { self.last_sent = press::describe_held(&held); }
+            self.last_sent = if press::is_pressed(&held) { press::describe_held(&held) } else { String::new() };
             self.held = held;
         }
     }
@@ -525,6 +540,16 @@ impl App {
                 self.backup_path = None;
                 self.replace(settings);
                 self.message = "読み込みました。".into();
+            }
+            Response::Reconnected(binding, result) => {
+                self.handle(Response::Connected(Ok(binding)));
+                match result {
+                    Ok(settings) => {
+                        self.accept_auto_apply(None, settings);
+                        self.message = "使用中のプロファイルを再適用しました。ボタンの動作を確認してください。".into();
+                    }
+                    Err(error) => self.message = format!("再適用に失敗しました: {error}"),
+                }
             }
             Response::Reload(Err(e)) | Response::Connected(Err(e)) => {
                 self.connected = false;

@@ -43,9 +43,11 @@ fn bound_handle(bound: Option<&BoundDevice>) -> Result<&hidapi::HidDevice, Strin
 }
 
 pub enum Command {
+    Disconnect,
     Reload,
     Rebind,
     Connect(Option<DeviceIdentity>),
+    RecoverButtons(DeviceIdentity),
     RefreshInputs(u64),
     Save(PathBuf),
     Open(PathBuf),
@@ -67,6 +69,7 @@ pub enum Response {
     Reload(Result<DeviceSettings, String>),
     Connected(Result<DeviceSettings, String>),
     Inputs(u64, Vec<InputDevice>),
+    Reconnected(DeviceSettings, Result<DisplaySettings, String>),
     Save(Result<PathBuf, String>),
     Open(Result<(PathBuf, Option<DisplaySettings>, bool), String>),
     Write(WriteKind, Result<(String, DisplaySettings), (String, Option<String>)>),
@@ -82,6 +85,7 @@ pub fn start(ctx: egui::Context) -> (Sender<Command>, Receiver<Response>) {
         let mut bound = None;
         while let Ok(command) = incoming.recv() {
             let response = match command {
+                Command::Disconnect => { bound = None; continue; }
                 Command::Apply { profile, data } => Response::Write(WriteKind::BackupProfile(profile as usize), (|| {
                     let dev = bound_handle(bound.as_ref()).map_err(|e| (e, None))?;
                     let dir = operations::backup_dir().map_err(|e| (e, None))?;
@@ -119,6 +123,8 @@ pub fn start(ctx: egui::Context) -> (Sender<Command>, Receiver<Response>) {
                         }
                         device::select_profile(dev, profile).map_err(|e| (e, saved.clone()))?;
                         settings = device::read_settings(dev).map_err(|e| (e, saved.clone()))?;
+                    } else {
+                        settings = operations::recover_buttons(dev, Some(profile)).map_err(|e| (e, None))?;
                     }
                     operations::verify_readback(&settings, [], Some(profile)).map_err(|e| (e, saved.clone()))?;
                     Ok((saved, DisplaySettings { active: settings.active, profiles: settings.profiles }))
@@ -145,9 +151,19 @@ pub fn start(ctx: egui::Context) -> (Sender<Command>, Receiver<Response>) {
                     ).map_err(|e| (e, Some(saved.clone())))?;
                     Ok((saved, DisplaySettings { active: settings.active, profiles: settings.profiles }))
                 })()),
+                Command::RecoverButtons(expected) => {
+                    match read_device(&mut bound, None, true) {
+                        Ok(read) if read.identity.same_device(&expected) => {
+                            let result = recover(bound.as_ref());
+                            Response::Reconnected(read, result)
+                        }
+                        Ok(read) => Response::Reconnected(read, Err("別のG600rを検出したため中止しました。".into())),
+                        Err(error) => Response::Connected(Err(error)),
+                    }
+                }
                 Command::Reload | Command::Rebind | Command::Connect(_) => {
                     let reconnect = matches!(&command, Command::Connect(_));
-                    let new_handle = matches!(&command, Command::Rebind);
+                    let new_handle = matches!(&command, Command::Rebind | Command::Connect(None));
                     let preferred = match command {
                         Command::Connect(preferred) => preferred,
                         _ => None,
@@ -189,31 +205,31 @@ pub fn start(ctx: egui::Context) -> (Sender<Command>, Receiver<Response>) {
     (commands, responses)
 }
 
+fn recover(bound: Option<&BoundDevice>) -> Result<DisplaySettings, String> {
+    let settings = operations::recover_buttons(bound_handle(bound)?, None)?;
+    Ok(DisplaySettings { active: settings.active, profiles: settings.profiles })
+}
+
 fn read_device(bound: &mut Option<BoundDevice>, preferred: Option<&DeviceIdentity>, new_handle: bool) -> Result<DeviceSettings, String> {
-    let mut discovery = None;
     if let Some(previous) = bound.as_ref().filter(|old| !new_handle && preferred.is_none_or(|id| old.identity.same_device(id))) {
         match read_bound_settings(previous, true) {
             Ok(settings) => return Ok(settings),
             Err(error) if preferred.is_some_and(|id| id.serial.is_none()) => {
                 return Err(format!("編集中のG600rを読み込めません。接続中なら再接続を試してください。切断後はシリアル番号がないため個体を確認できません。{error}"));
             }
-            Err(error) if preferred.is_none() => {
-                let api = device::g600_interfaces()?;
-                if api.device_list().any(|info| info.path() == previous.identity.path.as_c_str()) {
-                    return Err(format!("読み込んだG600rと通信できません。再読み込みを試してください。別個体なら接続中の実機を読み込んでください。{error}"));
-                }
-                discovery = Some(api);
-            }
             Err(_) => {}
         }
     }
+    // A replug can reuse the exact interface path. Never keep the dead handle
+    // available for the next command while opening the replacement.
+    *bound = None;
     let device = if let Some(identity) = preferred {
         let serial = identity.serial.as_deref().ok_or(
             "シリアル番号がないため、切断後の個体を確認できません。編集を破棄して実機設定を再読み込みしてください。",
         )?;
         find_by_serial(serial).ok_or("編集中のG600rに再接続できません。元のマウスを接続してください。")?
     } else {
-        let api = match discovery { Some(api) => api, None => device::g600_interfaces()? };
+        let api = device::g600_interfaces()?;
         let (handle, path) = device::open_g600_with_path(&api, PRODUCT_G600)?;
         let serial = handle.get_serial_number_string().map_err(|e| e.to_string())?.filter(|serial| !serial.is_empty());
         BoundDevice { handle, identity: DeviceIdentity { path, serial } }

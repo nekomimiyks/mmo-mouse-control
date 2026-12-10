@@ -6,14 +6,14 @@ A Windows 10/11 (x64) utility for configuring multi-button mice. Set button assi
 
 ## Installation
 
-Download **MMOMouseControl-Setup-0.12.7-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
+Download **MMOMouseControl-Setup-0.12.12-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
 
 When updating, setup closes the running installed copy before replacing it. If the app is waiting for your response, finish the prompt and run setup again.
 
-## What’s new in 0.12.7
+## What’s new in 0.12.12
 
-- Store updates now save edits in progress. Unconfirmed button assignments are saved as text in the backup folder.
-- Updating from the portable edition now closes the old app before migrating settings.
+- Unplugging and reconnecting your mouse now reloads its onboard settings automatically.
+- Windows Dynamic Lighting can interfere with assigned buttons. If prompted at startup, choose Yes to turn it off for that mouse only.
 
 Setup creates a desktop shortcut. In the GitHub edition, use **Update settings** to enable startup update checks. They are off by default. Microsoft Store manages updates for the Store edition. When a new version is found, choose **Update** to download and start the verified installer.
 
@@ -48,7 +48,7 @@ Screenshots show sample settings.
 
 ![G600r button assignments](../../screenshots/localized/en/buttons.png)
 
-![About the app 0.12.7](../../screenshots/localized/en/about.png)
+![About the app 0.12.12](../../screenshots/localized/en/about.png)
 
 ## Build from source
 

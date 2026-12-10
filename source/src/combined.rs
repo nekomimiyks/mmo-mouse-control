@@ -13,14 +13,17 @@ impl eframe::App for Preview {
     }
 }
 
-#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
-enum Mouse {
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Mouse {
     #[default]
     G600,
     M908,
 }
 
 impl Mouse {
+    fn name(self) -> &'static str {
+        match self { Self::G600 => "G600 / G600r", Self::M908 => device::DISPLAY_NAME }
+    }
     fn for_connections(self, m908: bool, g600: bool) -> Self {
         match (m908, g600) {
             (true, false) => Self::M908,
@@ -68,6 +71,8 @@ type ScanResult = Result<Vec<CString>, String>;
 struct Connections {
     m908: ScanResult,
     g600: ScanResult,
+    arrivals: std::collections::HashMap<CString, u64>,
+    lamps: Vec<crate::hid_presence::MouseLamp>,
 }
 
 #[derive(Default)]
@@ -93,12 +98,18 @@ impl Detection {
 }
 
 fn detect_connections() -> Connections {
-    let m908 = device::enumerate().map(|devices| devices.into_iter()
+    let m908: ScanResult = device::enumerate().map(|devices| devices.into_iter()
         .filter(device::Device::is_config).map(|d| d.path).collect());
-    let g600 = g600ctl::device::g600_interfaces().map(|api| {
-        api.device_list().map(|d| d.path().to_owned()).collect()
+    let g600: ScanResult = g600ctl::device::g600_interfaces().map(|api| {
+        api.device_list().filter(|d| d.usage_page() == 0xff80 && d.usage() == 0x80)
+            .map(|d| d.path().to_owned()).collect()
     });
-    Connections { m908, g600 }
+    let paths = [&m908, &g600].into_iter().filter_map(|r| r.as_ref().ok()).flatten();
+    let arrivals = paths.filter_map(|p: &CString| crate::hid_presence::arrival(p).map(|t| (p.clone(), t))).collect();
+    let interfaces = [(&g600, Mouse::G600), (&m908, Mouse::M908)].into_iter()
+        .flat_map(|(paths, mouse)| paths.iter().flatten().map(move |path| (path.as_c_str(), mouse)));
+    let lamps = crate::hid_presence::enabled_lamps(interfaces);
+    Connections { m908, g600, arrivals, lamps }
 }
 
 fn record_removed(removed: &mut HashSet<CString>, before: &[CString], after: &[CString]) {
@@ -109,6 +120,7 @@ fn watch_connections(ctx: egui::Context) -> mpsc::Receiver<Connections> {
     let (send, receive) = mpsc::channel();
     std::thread::spawn(move || {
         let mut last = None;
+        let mut last_sent = std::time::Instant::now();
         loop {
             let mut current = detect_connections();
             for result in [&mut current.m908, &mut current.g600] {
@@ -116,11 +128,12 @@ fn watch_connections(ctx: egui::Context) -> mpsc::Receiver<Connections> {
                     paths.sort_unstable();
                 }
             }
-            if last.as_ref() != Some(&current) {
+            if last.as_ref() != Some(&current) || last_sent.elapsed() >= Duration::from_secs(2) {
                 if send.send(current.clone()).is_err() {
                     break;
                 }
                 last = Some(current);
+                last_sent = std::time::Instant::now();
                 ctx.request_repaint();
             }
             std::thread::sleep(Duration::from_millis(750));
@@ -141,6 +154,10 @@ pub struct App {
     g600_detection: Detection,
     m908_paths: Option<Vec<CString>>,
     removed_m908: HashSet<CString>,
+    arrivals: std::collections::HashMap<CString, u64>,
+    lamps: Vec<crate::hid_presence::MouseLamp>,
+    answered_lamps: HashSet<crate::hid_presence::MouseLamp>,
+    lighting_error: Option<Mouse>,
     close_after_g600: bool,
     confirm_g600_close: bool,
     discard_g600_on_close: bool,
@@ -149,6 +166,34 @@ pub struct App {
 }
 
 impl App {
+    fn show_lighting(&mut self, ctx: &egui::Context) {
+        use g600ctl::gui::i18n::tr;
+        if let Some(mouse) = self.lighting_error {
+            egui::Modal::new(egui::Id::new("g600-lighting-error")).show(ctx, |ui| {
+                ui.label(tr(format!("{}の照明設定を変更できませんでした。接続を確認してください。", mouse.name())));
+                if ui.button(tr("閉じる")).clicked() { self.lighting_error = None; }
+            });
+            return;
+        }
+        let Some(lamp) = self.lamps.iter().find(|key| !self.answered_lamps.contains(*key)) else { return };
+        egui::Modal::new(egui::Id::new(("mouse-lighting", lamp))).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.heading(tr(format!("{} の動的ライティング", lamp.mouse.name())));
+            ui.label(tr(match lamp.mouse {
+                Mouse::G600 => "PC起動後やUSBの再接続後に、G7～G20などのボタンに割り当てた操作が効かなくなることがあります。",
+                Mouse::M908 => "PC起動後やUSBの再接続後に、サイドボタンなどに割り当てた操作が効かなくなることがあります。",
+            }));
+            ui.label(tr("このマウスの動的ライティングをオフにしますか？"));
+            ui.horizontal(|ui| {
+                if ui.button(tr("はい")).clicked() {
+                    if !crate::hid_presence::disable_lamp(lamp) { self.lighting_error = Some(lamp.mouse); }
+                    self.answered_lamps.insert(lamp.clone());
+                }
+                if ui.button(tr("いいえ")).clicked() { self.answered_lamps.insert(lamp.clone()); }
+            });
+        });
+    }
+
     pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App, restart: StoreRestart) -> Self {
         g600.activate(ctx);
         Self {
@@ -163,6 +208,10 @@ impl App {
             g600_detection: Detection::default(),
             m908_paths: None,
             removed_m908: HashSet::new(),
+            arrivals: Default::default(),
+            lamps: Vec::new(),
+            answered_lamps: HashSet::new(),
+            lighting_error: None,
             close_after_g600: false,
             confirm_g600_close: false,
             discard_g600_on_close: false,
@@ -216,11 +265,31 @@ impl eframe::App for App {
         self.g600.tick();
         let closing = ctx.input(|i| i.viewport().close_requested());
         while let Ok(connections) = self.watcher.try_recv() {
+            for (path, arrival) in &connections.arrivals {
+                if self.arrivals.get(path).is_some_and(|old| old != arrival) {
+                    if connections.m908.as_ref().is_ok_and(|p| p.contains(path)) {
+                        self.removed_m908.insert(path.clone());
+                        self.m908_detection.refresh = true;
+                    }
+                    if connections.g600.as_ref().is_ok_and(|p| p.contains(path)) {
+                        self.g600_detection.refresh = true;
+                    }
+                }
+            }
+            self.arrivals = connections.arrivals;
+            self.lamps = connections.lamps;
             if let (Some(last), Ok(current)) = (&self.m908_detection.paths, &connections.m908) {
                 record_removed(&mut self.removed_m908, last, current);
             }
             self.m908_detection.observe(connections.m908);
             self.g600_detection.observe(connections.g600);
+            if self.g600_detection.presence == Presence::Connected && self.g600.needs_connection_retry() {
+                self.g600_detection.refresh = true;
+            }
+            if self.m908_detection.presence == Presence::Connected && self.m908.needs_connection_retry() {
+                self.m908_paths = None;
+                self.m908_detection.refresh = true;
+            }
         }
 
         let mut pending = false;
@@ -344,6 +413,7 @@ impl eframe::App for App {
         if !closing && !self.confirm_g600_close {
             self.updates.show(ctx);
             crate::about::show(ctx, &mut self.about_open);
+            self.show_lighting(ctx);
         }
         if self.restart.captures_edits() && self.restart.closing_since().is_none() {
             // A native dialog may dispatch shutdown messages inside a UI frame.

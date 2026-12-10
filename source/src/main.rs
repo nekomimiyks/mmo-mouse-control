@@ -2,6 +2,7 @@
 
 mod about;
 mod combined;
+mod hid_presence;
 mod capture;
 mod pointer;
 mod settings_backup;

@@ -12,6 +12,43 @@ impl ProfileDevice for HidDevice {
     fn write_profile(&self, index: u8, data: &[u8]) -> Result<(), String> { device::write_profile(self, index, data) }
 }
 
+pub trait RecoveryDevice: ProfileDevice {
+    fn active(&self) -> Result<crate::protocol::Active, String>;
+    fn select(&self, profile: u8) -> Result<(), String>;
+    fn restore_dpi(&self, slot: u8) -> Result<(), String>;
+}
+
+impl RecoveryDevice for HidDevice {
+    fn active(&self) -> Result<crate::protocol::Active, String> {
+        use crate::protocol::{Active, ACTIVE_LEN, REPORT_ACTIVE};
+        Active::parse(&device::get_report(self, REPORT_ACTIVE, ACTIVE_LEN)?)
+    }
+    fn select(&self, profile: u8) -> Result<(), String> { device::select_profile(self, profile) }
+
+    fn restore_dpi(&self, slot: u8) -> Result<(), String> {
+        device::set_report(self, &[crate::protocol::REPORT_ACTIVE, 0x40 | (slot << 1), 0, 0])
+    }
+}
+
+/// Reactivate the onboard assignment after a KVM switch without writing any profile data.
+pub fn recover_buttons<D: RecoveryDevice>(dev: &D, expected_profile: Option<u8>) -> Result<device::ReadSettings, String> {
+    let before = dev.read_settings()?;
+    let active = before.active;
+    if expected_profile.is_some_and(|expected| expected != active.profile) || dev.active()? != active {
+        return Err("実機の設定が変化しました。もう一度お試しください。".into());
+    }
+    dev.select(active.profile)?;
+    let selected = dev.active()?;
+    if selected.profile != active.profile {
+        return Err("使用中のプロファイルが変化しました。".into());
+    }
+    if selected.dpi_slot != active.dpi_slot { dev.restore_dpi(active.dpi_slot)?; }
+    let after = dev.read_settings()?;
+    if after.active != active { return Err("使用中のDPIまたはプロファイルが一致しません".into()); }
+    verify_readback(&after, before.profiles.iter().enumerate().map(|(i,p)| (i as u8,p.raw.as_slice())), None)?;
+    Ok(after)
+}
+
 #[derive(Debug)]
 pub struct WriteError { pub backup: Option<PathBuf>, pub message: String }
 
@@ -113,6 +150,40 @@ mod tests {
             self.writes.borrow_mut().push(index);
             if self.fail == Some(index) { Err("読み戻し不一致".into()) } else { Ok(()) }
         }
+    }
+
+    #[test]
+    fn kvm_recovery_reselects_active_profile_without_writing_and_restores_dpi() {
+        use std::cell::Cell;
+        struct Mouse { slot: Cell<u8>, selections: Cell<usize> }
+        impl ProfileDevice for Mouse {
+            fn read_settings(&self) -> Result<device::ReadSettings, String> {
+                let mut s = Mock { writes: RefCell::default(), fail: None }.read_settings()?;
+                s.active = Active { profile: 1, dpi_slot: self.slot.get() };
+                s.active_raw[1] = 0x10 | (s.active.dpi_slot << 1);
+                s.profiles[1].raw[44] = 0xab;
+                Ok(s)
+            }
+            fn write_profile(&self, _: u8, _: &[u8]) -> Result<(), String> {
+                panic!("recovery must never write profile data")
+            }
+        }
+        impl RecoveryDevice for Mouse {
+            fn active(&self) -> Result<Active, String> { Ok(Active { profile: 1, dpi_slot: self.slot.get() }) }
+            fn select(&self, profile: u8) -> Result<(), String> {
+                assert_eq!(profile, 1);
+                self.selections.set(self.selections.get() + 1);
+                self.slot.set(0);
+                Ok(())
+            }
+            fn restore_dpi(&self, slot: u8) -> Result<(), String> { self.slot.set(slot); Ok(()) }
+        }
+        let dev = Mouse { slot: Cell::new(2), selections: Cell::new(0) };
+        assert!(recover_buttons(&dev, Some(0)).is_err());
+        assert_eq!(dev.selections.get(), 0);
+        let after = recover_buttons(&dev, Some(1)).unwrap();
+        assert_eq!(dev.selections.get(), 1);
+        assert_eq!(after.active, Active { profile: 1, dpi_slot: 2 });
     }
 
     #[test]

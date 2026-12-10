@@ -1829,6 +1829,13 @@ impl App {
         }
     }
 
+    pub fn needs_connection_retry(&self) -> bool {
+        self.live.is_none() && self.devices.iter().filter(|d| d.is_config()).count() <= 1
+            && self.job.is_none() && self.identification.is_none() && !self.recovery_failed
+            && !self.dirty() && !self.backup_view && self.reload_confirm.is_none()
+            && !self.close_confirm && self.editor.is_none()
+    }
+
     pub fn update_connection(
         &mut self,
         paths: &[std::ffi::CString],

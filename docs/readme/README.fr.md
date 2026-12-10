@@ -6,14 +6,14 @@ Utilitaire pour Windows 10/11 (x64) permettant de configurer les souris à plusi
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.7-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.12-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.7
+## Nouveautés de la version 0.12.12
 
-- Les modifications en cours sont enregistrées lors d’une mise à jour du Microsoft Store. Les affectations de boutons non confirmées sont conservées dans un fichier texte du dossier de sauvegarde.
-- Lors d’une mise à jour depuis la version portable, le programme d’installation ferme l’ancienne version avant de transférer les paramètres.
+- Lorsque vous rebranchez la souris en USB, l’application recharge automatiquement les réglages enregistrés dans la souris.
+- L’éclairage dynamique de Windows peut perturber les affectations de boutons. Si le message apparaît au démarrage, choisissez Oui pour le désactiver uniquement pour cette souris.
 
 L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
@@ -48,7 +48,7 @@ Les captures illustrent des réglages d’exemple.
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
 
-![À propos de l’application 0.12.7](../../screenshots/localized/fr/about.png)
+![À propos de l’application 0.12.12](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

@@ -23,3 +23,7 @@ gui = ["dep:eframe", "dep:windows", "dep:windows-sys"]
 [[bin]]
 name = "g600ctl"
 path = "src/main.rs"
+
+[[bin]]
+name = "g600-restore-once"
+path = "src/restore_once.rs"

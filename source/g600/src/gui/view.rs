@@ -63,6 +63,14 @@ impl App {
                 if let Err(error) = i18n::save(&self.language) { self.language = previous; self.message = error; }
             }
             ui.separator();
+            if self.connected {
+                if ui.add_enabled(self.recovery_ready(), button("ボタン入力を復旧").small()).clicked() {
+                    if let Some(identity) = self.device_identity.clone() {
+                        self.confirm = Some(("使用中のプロファイルを再適用しますか？".into(), Vec::new(), Command::RecoverButtons(identity)));
+                    }
+                }
+                ui.separator();
+            }
             ui.label(tr("保存先"));
             match g600ctl::storage::data_path() {
                 Ok(path) => {
@@ -396,7 +404,7 @@ impl App {
                     let input = if self.last_sent.is_empty() {
                         String::new()
                     } else {
-                        tr(format!("PC に届いた入力: {}", self.last_sent))
+                        tr(format!("Windowsで押下中: {}", self.last_sent))
                     };
                     for (fraction, text, label) in [
                         (0.34, physical.clone(), theme::bold(&physical)),
