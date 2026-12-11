@@ -143,12 +143,8 @@ pub fn start(ctx: egui::Context) -> (Sender<Command>, Receiver<Response>) {
                     let dir = operations::backup_dir().map_err(|e| (e, None))?;
                     let saved = operations::write_profiles(dev, &selected, &dir, |_, _| {})
                         .map_err(|e| (e.message, e.backup.map(|p| p.display().to_string())))?.display().to_string();
-                    device::select_profile(dev, active.profile).map_err(|e| (e, Some(saved.clone())))?;
-                    let settings = device::read_settings(dev).map_err(|e| (format!("復元後の再読み込みに失敗: {e}"), Some(saved.clone())))?;
-                    operations::verify_readback(
-                        &settings, selected.iter().map(|(slot, data)| (*slot, data.as_slice())),
-                        Some(active.profile),
-                    ).map_err(|e| (e, Some(saved.clone())))?;
+                    let settings = operations::restore_active(dev, active, &selected)
+                        .map_err(|e| (e, Some(saved.clone())))?;
                     Ok((saved, DisplaySettings { active: settings.active, profiles: settings.profiles }))
                 })()),
                 Command::RecoverButtons(expected) => {

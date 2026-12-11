@@ -161,6 +161,11 @@ mod tests {
         assert_eq!(translate("プロファイル2・使用中", 2, 0), "Profile 2 · active");
         assert_eq!(translate("使用中: プロファイル2 / DPIスロット1", 2, 0), "Active: profile 2 / DPI slot 1");
         for language in 2..=9 {
+            for error in ["復元後のDPIスロットが一致しません。", "復元するプロファイルがありません。", "使用中のプロファイルが変化しました。"] {
+                let message = format!("書き込み失敗: {error}\n書き込み前のバックアップ: test.txt");
+                let localized = translate(&message, language, 0);
+                assert!(!localized.contains(error) && localized.contains("test.txt"));
+            }
             assert_ne!(translate("キーコンフィグ", language, 0), "キーコンフィグ");
             assert_ne!(translate("自分で登録", language, 0), "自分で登録");
             assert_ne!(translate("読み込み失敗: HIDの初期化に失敗: test", language, 0), "読み込み失敗: HIDの初期化に失敗: test");

@@ -201,13 +201,12 @@ fn run(args: &[String]) -> Result<(), String> {
                     Some(i) => println!("プロファイル{}を復元しました（読み戻し一致）。", i + 1),
                 }
             }).map_err(|e| e.message)?;
-            let active_target = only_profile.is_none().then_some(active.profile);
-            if let Some(profile) = active_target {
-                select_profile(&dev, profile)?;
+            if only_profile.is_none() {
+                return operations::restore_active(&dev, active, &selected).map(|_| ());
             }
             let actual = g600ctl::device::read_settings(&dev)?;
             operations::verify_readback(
-                &actual, selected.iter().map(|(slot, data)| (*slot, data.as_slice())), active_target,
+                &actual, selected.iter().map(|(slot, data)| (*slot, data.as_slice())), None,
             )
         }
         other => Err(format!("不明なコマンド: {other}\n\n{USAGE}")),

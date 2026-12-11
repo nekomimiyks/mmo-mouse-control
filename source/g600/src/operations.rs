@@ -30,6 +30,31 @@ impl RecoveryDevice for HidDevice {
     }
 }
 
+fn select_with_dpi<D: RecoveryDevice>(dev: &D, active: crate::protocol::Active, restore_slot: bool) -> Result<(), String> {
+    dev.select(active.profile)?;
+    let selected = dev.active()?;
+    if selected.profile != active.profile {
+        return Err("使用中のプロファイルが変化しました。".into());
+    }
+    if restore_slot && selected.dpi_slot != active.dpi_slot { dev.restore_dpi(active.dpi_slot)?; }
+    Ok(())
+}
+
+/// Profile selection resets the slot to its default. A backup edited after capture
+/// can also have disabled the saved slot, in which case keep the device default.
+pub fn restore_active<D: RecoveryDevice>(dev: &D, active: crate::protocol::Active, profiles: &[(u8, Vec<u8>)]) -> Result<device::ReadSettings, String> {
+    let (_, raw) = profiles.iter().find(|(id, _)| *id == active.profile).ok_or("復元するプロファイルがありません。")?;
+    let profile = crate::protocol::Profile::parse(raw)?;
+    let enabled = profile.dpi.get(active.dpi_slot as usize).is_some_and(|&dpi| dpi != 0);
+    select_with_dpi(dev, active, enabled)?;
+    let after = dev.read_settings()?;
+    verify_readback(&after, profiles.iter().map(|(id, data)| (*id, data.as_slice())), Some(active.profile))?;
+    if enabled && after.active.dpi_slot != active.dpi_slot {
+        return Err("復元後のDPIスロットが一致しません。".into());
+    }
+    Ok(after)
+}
+
 /// Reactivate the onboard assignment after a KVM switch without writing any profile data.
 pub fn recover_buttons<D: RecoveryDevice>(dev: &D, expected_profile: Option<u8>) -> Result<device::ReadSettings, String> {
     let before = dev.read_settings()?;
@@ -37,12 +62,7 @@ pub fn recover_buttons<D: RecoveryDevice>(dev: &D, expected_profile: Option<u8>)
     if expected_profile.is_some_and(|expected| expected != active.profile) || dev.active()? != active {
         return Err("実機の設定が変化しました。もう一度お試しください。".into());
     }
-    dev.select(active.profile)?;
-    let selected = dev.active()?;
-    if selected.profile != active.profile {
-        return Err("使用中のプロファイルが変化しました。".into());
-    }
-    if selected.dpi_slot != active.dpi_slot { dev.restore_dpi(active.dpi_slot)?; }
+    select_with_dpi(dev, active, true)?;
     let after = dev.read_settings()?;
     if after.active != active { return Err("使用中のDPIまたはプロファイルが一致しません".into()); }
     verify_readback(&after, before.profiles.iter().enumerate().map(|(i,p)| (i as u8,p.raw.as_slice())), None)?;
@@ -155,13 +175,15 @@ mod tests {
     #[test]
     fn kvm_recovery_reselects_active_profile_without_writing_and_restores_dpi() {
         use std::cell::Cell;
-        struct Mouse { slot: Cell<u8>, selections: Cell<usize> }
+        struct Mouse { slot: Cell<u8>, selections: Cell<usize>, enabled: Cell<bool> }
         impl ProfileDevice for Mouse {
             fn read_settings(&self) -> Result<device::ReadSettings, String> {
                 let mut s = Mock { writes: RefCell::default(), fail: None }.read_settings()?;
                 s.active = Active { profile: 1, dpi_slot: self.slot.get() };
                 s.active_raw[1] = 0x10 | (s.active.dpi_slot << 1);
                 s.profiles[1].raw[44] = 0xab;
+                s.profiles[1].raw[14] = 16;
+                s.profiles[1].raw[16] = if self.enabled.get() { 24 } else { 0 };
                 Ok(s)
             }
             fn write_profile(&self, _: u8, _: &[u8]) -> Result<(), String> {
@@ -178,12 +200,18 @@ mod tests {
             }
             fn restore_dpi(&self, slot: u8) -> Result<(), String> { self.slot.set(slot); Ok(()) }
         }
-        let dev = Mouse { slot: Cell::new(2), selections: Cell::new(0) };
+        let dev = Mouse { slot: Cell::new(2), selections: Cell::new(0), enabled: Cell::new(true) };
         assert!(recover_buttons(&dev, Some(0)).is_err());
         assert_eq!(dev.selections.get(), 0);
         let after = recover_buttons(&dev, Some(1)).unwrap();
         assert_eq!(dev.selections.get(), 1);
         assert_eq!(after.active, Active { profile: 1, dpi_slot: 2 });
+        let backup = [(1, after.profiles[1].raw.clone())];
+        dev.slot.set(0);
+        assert_eq!(restore_active(&dev, after.active, &backup).unwrap().active, after.active);
+        dev.enabled.set(false);
+        let edited = [(1, dev.read_settings().unwrap().profiles[1].raw.clone())];
+        assert_eq!(restore_active(&dev, after.active, &edited).unwrap().active.dpi_slot, 0);
     }
 
     #[test]

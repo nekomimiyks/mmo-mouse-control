@@ -1,6 +1,7 @@
 use crate::{store_restart::StoreRestart, ui};
 use eframe::egui;
 use g600ctl::gui;
+use g600ctl::gui::i18n::tr;
 use m908ctl::device;
 use std::{collections::HashSet, ffi::CString, sync::mpsc, time::Duration};
 
@@ -167,7 +168,6 @@ pub struct App {
 
 impl App {
     fn show_lighting(&mut self, ctx: &egui::Context) {
-        use g600ctl::gui::i18n::tr;
         if let Some(mouse) = self.lighting_error {
             egui::Modal::new(egui::Id::new("g600-lighting-error")).show(ctx, |ui| {
                 ui.label(tr(format!("{}の照明設定を変更できませんでした。接続を確認してください。", mouse.name())));
@@ -343,14 +343,14 @@ impl eframe::App for App {
         };
         let header = egui::TopBottomPanel::top("mouse-device-selector").show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label("マウス");
+                ui.label(tr("マウス"));
                 ui.add_enabled_ui(!closing && !self.m908.close_in_progress(), |ui| {
                     for (mouse, presence, name) in [
                         (Mouse::G600, self.g600_detection.presence, "G600 / G600r"),
                         (Mouse::M908, self.m908_detection.presence, device::DISPLAY_NAME),
                     ] {
                         if let Some(label) = presence.button_label(name) {
-                            if ui.add(egui::Button::new(label).selected(mouse == next)).clicked() {
+                            if ui.add(egui::Button::new(tr(label)).selected(mouse == next)).clicked() {
                                 next = mouse;
                             }
                         }
@@ -364,15 +364,15 @@ impl eframe::App for App {
                     ("G600 / G600r", &self.g600_detection),
                 ] {
                     if let Some(error) = &detection.error {
-                        ui.label(format!("{name}のUSB検出に失敗しました")).on_hover_text(error);
+                        ui.label(tr(format!("{name}のUSB検出に失敗しました"))).on_hover_text(error);
                         detection_failed = true;
                     }
                 }
                 if !detection_failed {
                     if self.m908_detection.paths.is_none() || self.g600_detection.paths.is_none() {
-                        ui.label("USB機器を確認中…");
+                        ui.label(tr("USB機器を確認中…"));
                     } else if self.m908_detection.presence == Presence::Unseen && self.g600_detection.presence == Presence::Unseen {
-                        ui.label("対応するマウスを接続してください");
+                        ui.label(tr("対応するマウスを接続してください"));
                     }
                 }
             });
@@ -396,13 +396,13 @@ impl eframe::App for App {
         if self.confirm_g600_close {
             egui::Modal::new(egui::Id::new("g600-close-confirmation"))
                 .show(ctx, |ui| {
-                    ui.heading("G600rの未反映の編集");
-                    ui.label("G600rの未確定または未反映の編集があります。");
+                    ui.heading(tr("G600rの未反映の編集"));
+                    ui.label(tr("G600rの未確定または未反映の編集があります。"));
                     ui.horizontal(|ui| {
-                        if ui.button("編集を続ける").clicked() {
+                        if ui.button(tr("編集を続ける")).clicked() {
                             self.confirm_g600_close = false;
                         }
-                        if ui.button("破棄して終了").clicked() {
+                        if ui.button(tr("破棄して終了")).clicked() {
                             self.confirm_g600_close = false;
                             self.discard_g600_on_close = true;
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);

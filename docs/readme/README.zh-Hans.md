@@ -4,16 +4,18 @@
 
 适用于 Windows 10/11（x64）的多键鼠标配置工具。可以设置按键分配、DPI、灯光和板载配置文件，也可以备份和恢复设置。
 
+保存在鼠标中的按键分配在关闭应用后仍然有效。无需让应用常驻后台。
+
 ## 安装
 
-从 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下载并运行 **MMOMouseControl-Setup-0.12.12-x64.exe**。如果使用过便携版，请在安装时选择其文件夹。安装结束后选择 **是** 立即启动，选择 **否** 退出安装。
+从 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下载并运行 **MMOMouseControl-Setup-0.12.13-x64.exe**。如果使用过便携版，请在安装时选择其文件夹。安装结束后选择 **是** 立即启动，选择 **否** 退出安装。
 
 更新时，安装程序会先关闭正在运行的已安装版本。如果应用正在等待确认，请完成确认后重新运行安装程序。
 
-## 0.12.12 更新内容
+## 0.12.13 更新内容
 
-- 通过 USB 重新连接鼠标后，应用会自动读取鼠标中保存的设置。
-- Windows 动态光效可能会影响按键分配。启动时如有提示，选择“是”即可只关闭该鼠标的动态光效。
+- 恢复 G600 或 G600r 备份时，现在会恢复备份时使用的 DPI 档位。
+- 重新连接 M908 或退出应用时，会先确认是否放弃正在编辑的按键分配。修复了应用设置失败后无法退出的问题。
 
 安装时创建桌面快捷方式。GitHub 版可在 **更新设置** 中开启启动时检查更新，默认关闭。商店版由 Microsoft Store 管理更新。 发现新版本时，选择 **更新** 即可下载并启动经过验证的安装程序。
 
@@ -48,7 +50,7 @@
 
 ![G600r 按键分配](../../screenshots/localized/zh-Hans/buttons.png)
 
-![关于应用 0.12.12](../../screenshots/localized/zh-Hans/about.png)
+![关于应用 0.12.13](../../screenshots/localized/zh-Hans/about.png)
 
 ## 从源代码构建
 

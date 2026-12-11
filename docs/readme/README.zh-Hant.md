@@ -4,16 +4,18 @@
 
 適用於 Windows 10/11（x64）的多按鍵滑鼠設定工具。可變更按鍵指派、DPI、燈光與內建設定檔，也可備份與還原設定。
 
+儲存在滑鼠中的按鈕指派在關閉應用程式後仍然有效。無須讓應用程式常駐背景。
+
 ## 安裝
 
-從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.12-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
+從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.13-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
 
 更新時，安裝程式會先關閉正在執行的已安裝版本。如果應用程式正在等待確認，請完成確認後重新執行安裝程式。
 
-## 0.12.12 更新內容
+## 0.12.13 更新內容
 
-- 透過 USB 重新連接滑鼠後，應用程式會自動讀取滑鼠內儲存的設定。
-- Windows 動態光源可能影響按鈕指派的操作。啟動時若出現提示，選擇「是」即可只關閉該滑鼠的動態光源。
+- 還原 G600 或 G600r 備份時，現在會還原備份時使用的 DPI 檔位。
+- 重新連接 M908 或結束應用程式時，會先確認是否捨棄正在編輯的按鈕指派。修正了套用設定失敗後無法結束應用程式的問題。
 
 安裝時建立桌面捷徑。GitHub 版可在 **更新設定** 中開啟啟動時檢查更新，預設關閉。商店版由 Microsoft Store 管理更新。 找到新版本時，選擇 **更新** 即可下載並啟動經過驗證的安裝程式。
 
@@ -48,7 +50,7 @@
 
 ![G600r 按鍵指派](../../screenshots/localized/zh-Hant/buttons.png)
 
-![關於應用程式 0.12.12](../../screenshots/localized/zh-Hant/about.png)
+![關於應用程式 0.12.13](../../screenshots/localized/zh-Hant/about.png)
 
 ## 從原始碼建置
 

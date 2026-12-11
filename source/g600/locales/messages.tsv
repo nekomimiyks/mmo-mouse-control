@@ -78,6 +78,17 @@ DPI切替・Gシフトなど PC に入力が届かないボタンも光ります
 現在:	Current:	当前：	目前：	현재:	Actual:	Actuel :	Aktuell:	Atual:
 選択中:	Selected:	已选：	已選：	선택:	Seleccionado:	Sélection :	Ausgewählt:	Selecionado:
 マウス	Mouse	鼠标	滑鼠	마우스	Ratón	Souris	Maus	Mouse
+復元後のDPIスロットが一致しません。	The restored DPI slot does not match the backup.	恢复后的 DPI 档位与备份不一致。	還原後的 DPI 檔位與備份不符。	복원한 DPI 슬롯이 백업과 일치하지 않습니다.	El nivel de DPI restaurado no coincide con la copia.	Le niveau de DPI restauré ne correspond pas à la sauvegarde.	Die wiederhergestellte DPI-Stufe stimmt nicht mit der Sicherung überein.	O nível de DPI restaurado não corresponde ao backup.
+復元するプロファイルがありません。	No profile is available to restore.	没有可恢复的配置文件。	沒有可還原的設定檔。	복원할 프로필이 없습니다.	No hay ningún perfil que restaurar.	Aucun profil à restaurer.	Kein Profil zum Wiederherstellen vorhanden.	Não há perfil para restaurar.
+使用中のプロファイルが変化しました。	The active profile changed.	当前使用的配置文件已更改。	使用中的設定檔已變更。	사용 중인 프로필이 변경되었습니다.	El perfil activo ha cambiado.	Le profil actif a changé.	Das aktive Profil wurde geändert.	O perfil ativo mudou.
+{}（切断）	{} (disconnected)	{}（已断开）	{}（已中斷）	{} (연결 끊김)	{} (desconectado)	{} (déconnectée)	{} (getrennt)	{} (desconectado)
+{}のUSB検出に失敗しました	USB detection failed for {}	无法通过 USB 检测 {}	無法透過 USB 偵測 {}	{} USB 감지 실패	No se pudo detectar {} por USB	Échec de la détection USB de {}	USB-Erkennung für {} fehlgeschlagen	Falha ao detectar {} via USB
+USB機器を確認中…	Checking USB devices…	正在检查 USB 设备…	正在檢查 USB 裝置…	USB 장치 확인 중…	Comprobando dispositivos USB…	Vérification des périphériques USB…	USB-Geräte werden geprüft…	Verificando dispositivos USB…
+対応するマウスを接続してください	Connect a supported mouse	请连接支持的鼠标	請連接支援的滑鼠	지원되는 마우스를 연결하세요	Conecta un ratón compatible	Connectez une souris compatible	Unterstützte Maus anschließen	Conecte um mouse compatível
+G600rの未反映の編集	Pending G600r changes	G600r 有未应用的更改	G600r 有未套用的變更	G600r 변경 사항	G600r: cambios pendientes	Modifications en attente du G600r	Ausstehende G600r-Änderungen	Alterações pendentes do G600r
+G600rの未確定または未反映の編集があります。	Some G600r changes have not been confirmed or applied.	部分 G600r 更改尚未确认或应用。	部分 G600r 變更尚未確認或套用。	아직 확인 또는 적용하지 않은 G600r 변경 사항이 있습니다.	Hay cambios del G600r sin confirmar o aplicar.	Certaines modifications du G600r n’ont pas été confirmées ou appliquées.	Einige G600r-Änderungen wurden noch nicht bestätigt oder angewendet.	Algumas alterações do G600r ainda não foram confirmadas ou aplicadas.
+編集を続ける	Continue editing	继续编辑	繼續編輯	계속 편집	Seguir editando	Continuer la modification	Weiter bearbeiten	Continuar editando
+破棄して終了	Discard and exit	放弃并退出	捨棄並結束	버리고 종료	Descartar y salir	Ignorer et quitter	Verwerfen und beenden	Descartar e sair
 左	Left	左	左	왼쪽	Izquierdo	Gauche	Links	Esquerdo
 右	Right	右	右	오른쪽	Derecho	Droite	Rechts	Direito
 中	Middle	中	中	가운데	Central	Milieu	Mitte	Central

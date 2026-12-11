@@ -4,16 +4,18 @@
 
 Utilitaire pour Windows 10/11 (x64) permettant de configurer les souris à plusieurs boutons. Réglez les affectations de boutons, les DPI, l’éclairage et les profils enregistrés dans la souris. Vous pouvez aussi sauvegarder et restaurer les réglages.
 
+Les affectations de boutons enregistrées dans la souris restent actives après la fermeture de l’application. Inutile de la laisser ouverte.
+
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.12-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.13-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.12
+## Nouveautés de la version 0.12.13
 
-- Lorsque vous rebranchez la souris en USB, l’application recharge automatiquement les réglages enregistrés dans la souris.
-- L’éclairage dynamique de Windows peut perturber les affectations de boutons. Si le message apparaît au démarrage, choisissez Oui pour le désactiver uniquement pour cette souris.
+- La restauration d’une sauvegarde G600 ou G600r rétablit désormais le niveau de DPI actif lors de la sauvegarde.
+- Pour la M908, une confirmation est demandée avant de perdre des modifications de boutons à la reconnexion ou à la fermeture. Correction d’un problème empêchant de quitter l’application après une erreur de réglage.
 
 L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
@@ -48,7 +50,7 @@ Les captures illustrent des réglages d’exemple.
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
 
-![À propos de l’application 0.12.12](../../screenshots/localized/fr/about.png)
+![À propos de l’application 0.12.13](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

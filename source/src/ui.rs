@@ -866,9 +866,6 @@ impl App {
             "書き込み中…（通常設定の競合確認・バックアップ・読み戻し確認）"
         }
         .into();
-        if !automatic {
-            self.editor = None;
-        }
         std::thread::spawn(move || {
             let result = if switch {
                 device::switch_controls(&d, &base, profile, &directory)
@@ -1095,7 +1092,7 @@ impl App {
                 )
                 .clicked()
             {
-                if self.dirty() || self.unapplied() {
+                if self.dirty() || self.editor_dirty() || self.unapplied() {
                     self.reload_confirm = Some(ReloadTarget::Scan);
                 } else {
                     self.scan();
@@ -1710,7 +1707,7 @@ impl App {
             ui.separator();ui.label("設定用: IF 2 / Usage FFA0:0001。読み取り・設定書き込みはWindows実機で検証済みです。");
             let can=self.job.is_none()&&self.devices.get(self.selected_device).is_some_and(Device::is_config)&&!self.preview();
             if ui.add_enabled(can && can_select, egui::Button::new("選択した機器の設定を読み取る")).clicked() {
-                if self.dirty() || self.unapplied() {
+                if self.dirty() || self.editor_dirty() || self.unapplied() {
                     self.reload_confirm = Some(ReloadTarget::SelectedDevice);
                 } else {
                     self.load_hardware();
@@ -1767,7 +1764,7 @@ impl App {
     }
 
     pub fn needs_close_handling(&self) -> bool {
-        self.dirty() || self.communication_pending() || self.close_confirm || self.close_after_restore
+        self.dirty() || self.editor_dirty() || self.communication_pending() || self.close_confirm || self.close_after_restore
     }
 
     pub fn communication_pending(&self) -> bool {
@@ -1783,14 +1780,17 @@ impl App {
         self.job.is_some() || self.identification.is_some()
     }
 
+    fn editor_dirty(&self) -> bool {
+        self.editor.as_ref().is_some_and(|edit| {
+            edit.action != edit.original || !edit.search.is_empty()
+                || (!edit.name.is_empty() && edit.name != edit.last_auto_name)
+                || editor::key_parts(&edit.original) != (edit.modifiers, edit.key.clone())
+        })
+    }
+
     fn update_editor_note(&self) -> Option<String> {
+        if !self.editor_dirty() { return None; }
         let edit = self.editor.as_ref()?;
-        if edit.action == edit.original && edit.search.is_empty()
-            && (edit.name.is_empty() || edit.name == edit.last_auto_name)
-            && editor::key_parts(&edit.original) == (edit.modifiers, edit.key.clone())
-        {
-            return None;
-        }
         Some(format!(
             "M908 assignment editor draft\nProfile: {}\nButton: {}\nOriginal: {}\nSelected: {}\nKey field: {} (modifiers=0x{:02X})\nName: {}\nSearch: {}\n",
             self.profile + 1, edit.slot + 1, edit.original, edit.action, edit.key, edit.modifiers,
@@ -1863,7 +1863,7 @@ impl App {
         }
         if paths.is_empty() {
             self.message = format!("{} が接続されていません。", device::DISPLAY_NAME);
-        } else if self.backup_view || self.dirty() {
+        } else if self.backup_view || self.dirty() || self.editor_dirty() {
             self.reload_confirm = Some(ReloadTarget::Scan);
         } else {
             self.scan();
@@ -1887,12 +1887,19 @@ impl App {
             && !self.confirm_reset
             && !ctx.input(|i| i.pointer.any_down())
         {
-            if let Some(p) = (0..5).find(|p| self.key_pending[*p]) {
-                self.send_apply_kind(false, false, p);
-            } else if let Some(p) = (0..5).find(|p| {
-                self.main_pending[*p].is_some_and(|t| t.elapsed() >= Duration::from_millis(120))
-            }) {
-                self.send_apply_kind(false, true, p);
+            let pending = (0..5).find(|p| self.key_pending[*p]).map(|p| (p, false))
+                .or_else(|| (0..5).find(|p| {
+                    self.main_pending[*p].is_some_and(|t| t.elapsed() >= Duration::from_millis(120))
+                }).map(|p| (p, true)));
+            if let Some((p, automatic)) = pending {
+                self.send_apply_kind(false, automatic, p);
+                if self.job.is_none() {
+                    // Local validation failed. Keep the edits and error, but don't retry
+                    // every frame, block shutdown or export a stale hardware backup.
+                    self.main_pending[p] = None;
+                    self.key_pending[p] = false;
+                    self.pending_backup = None;
+                }
             } else if self.key_pending.iter().all(|v| !*v)
                 && self.main_pending.iter().all(Option::is_none)
             {
@@ -1915,7 +1922,7 @@ impl App {
                     && self.main_pending.iter().all(Option::is_none)))
         {
             self.close_after_restore = false;
-            if self.dirty() {
+            if self.dirty() || self.editor_dirty() {
                 self.close_confirm = true;
             } else {
                 self.exit_allowed = true;
@@ -1949,7 +1956,7 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 self.close_after_restore = true;
                 self.message = "設定の自動反映が終了してから閉じます…".into();
-            } else if self.dirty() {
+            } else if self.dirty() || self.editor_dirty() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 self.close_confirm = true;
             }
@@ -1962,6 +1969,9 @@ impl App {
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = theme::s(10.0);
+                        if self.editor.is_some() || self.close_confirm || self.reload_confirm.is_some() {
+                            ui.disable();
+                        }
                         self.status(ui);
                         ui.add_enabled_ui(
                             self.job.is_none()
@@ -1981,7 +1991,9 @@ impl App {
             });
         self.device_window(ctx);
         self.settings_window(ctx);
-        self.editor_window(ctx);
+        if !self.close_confirm && self.reload_confirm.is_none() {
+            self.editor_window(ctx);
+        }
         if !(self.preview() && self.options.fixed_size) {
             let monitor = ctx
                 .input(|i| i.viewport().monitor_size)
@@ -2000,7 +2012,7 @@ impl App {
         if self.identification.is_some() && self.page != 1 {
             self.stop_identification();
         }
-        if let Some(target) = self.reload_confirm {
+        if let Some(target) = self.reload_confirm.filter(|_| !self.close_confirm) {
             egui::Window::new("実機を再読み込み")
                 .collapsible(false)
                 .resizable(false)
@@ -2050,8 +2062,12 @@ impl App {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    ui.label("PCに編集を保存してもマウス本体には反映されません。");
-                    if ui.button("PCに保存して終了").clicked() {
+                    if self.editor_dirty() {
+                        ui.label("未確定のボタン割り当てがあります。保存するには編集に戻って確定してください。");
+                    } else {
+                        ui.label("PCに編集を保存してもマウス本体には反映されません。");
+                    }
+                    if !self.editor_dirty() && ui.button("PCに保存して終了").clicked() {
                         self.save();
                         if !self.dirty() {
                             self.exit_allowed = true;
@@ -2192,6 +2208,25 @@ mod tests {
         assert_eq!(rectangles[0], rectangles[1]);
         assert_eq!(rectangles[0], rectangles[2]);
     }
+    #[test]
+    fn m908_uncommitted_key_survives_reconnection_and_requires_close_confirmation() {
+        let mut options = Options::parse();
+        options.capture = Some(PathBuf::from("test-preview.png"));
+        options.capture_device = false;
+        let mut app = App::new(&egui::Context::default(), options);
+        app.saved = app.profiles.clone();
+        app.open_editor(8);
+        assert!(!app.needs_close_handling());
+        app.editor.as_mut().unwrap().key = "F2".into();
+        assert!(app.needs_close_handling());
+        assert!(app.update_connection(&[], &Default::default(), false));
+        let path = std::ffi::CString::new("reconnected").unwrap();
+        assert!(app.update_connection(&[path], &Default::default(), false));
+        assert!(app.job.is_none());
+        assert!(matches!(app.reload_confirm, Some(ReloadTarget::Scan)));
+        assert_eq!(app.editor.as_ref().unwrap().key, "F2");
+    }
+
     #[test]
     fn update_preserves_editor_fields_without_committing_m908_assignment() {
         let ctx = egui::Context::default();
@@ -2399,5 +2434,9 @@ mod tests {
         app.queue_key_apply();
         assert!(app.key_pending[app.profile]);
         assert!(app.job.is_none());
+        app.pending_backup = Some(PathBuf::from("unused-backup"));
+        app.flush_pending(&ctx);
+        assert!(!app.communication_pending());
+        assert!(app.message.contains("再読み込み"));
     }
 }
