@@ -23,7 +23,7 @@ pub fn show(ctx: &egui::Context, open: &mut bool) {
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
-        .default_width(230.0)
+        .default_width(410.0)
         .frame(
             egui::Frame::window(&ctx.style())
                 .inner_margin(0)
@@ -35,7 +35,7 @@ pub fn show(ctx: &egui::Context, open: &mut bool) {
                 .corner_radius(10),
         )
         .show(ctx, |ui| {
-            ui.set_min_width(230.0);
+            ui.set_min_width(410.0);
             ui.spacing_mut().item_spacing.y = 0.0;
             ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(237, 240, 238));
             egui::Frame::new()
@@ -66,23 +66,50 @@ pub fn show(ctx: &egui::Context, open: &mut bool) {
                 .inner_margin(egui::Margin::symmetric(28, 23))
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 8.0;
-                    ui.label(WINDOW_TITLE);
-                    ui.label(
-                        egui::RichText::new(format!(
-                            "{}: {}",
-                            tr("バージョン"),
-                            env!("CARGO_PKG_VERSION")
-                        ))
-                        .color(egui::Color32::from_rgb(169, 190, 205)),
-                    );
-                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label(WINDOW_TITLE);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                egui::RichText::new(format!(
+                                    "{}: {}",
+                                    tr("バージョン"),
+                                    env!("CARGO_PKG_VERSION")
+                                ))
+                                .color(egui::Color32::from_rgb(169, 190, 205)),
+                            );
+                        });
+                    });
+                    ui.separator();
+                    ui.label(tr("フィードバック"));
                     ui.scope(|ui| {
                         ui.visuals_mut().override_text_color = None;
                         ui.visuals_mut().hyperlink_color = egui::Color32::from_rgb(119, 218, 201);
-                        ui.hyperlink_to(tr("GitHubの公開アプリ"), GITHUB);
-                        if ui.link(tr("Microsoft Storeの公開アプリ")).clicked() {
-                            open_store(ctx, launch_store_app);
+                        for (label, destination, url) in [
+                            (tr("アプリを評価する"), "Microsoft Store", "ms-windows-store://review/?ProductId=9NWFBQ48K1ZF"),
+                            (tr("機能をリクエストする"), "GitHub", "https://github.com/nekomimiyks/mmo-mouse-control/issues/new?title=%5BFeature%5D%20"),
+                            (tr("不具合を報告する"), "GitHub", "https://github.com/nekomimiyks/mmo-mouse-control/issues/new?title=%5BBug%5D%20"),
+                        ] {
+                            ui.horizontal(|ui| {
+                                let action = ui.link(label);
+                                let target = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    ui.link(egui::RichText::new(format!("{destination} ↗")).small().color(egui::Color32::from_rgb(169, 190, 205)))
+                                }).inner;
+                                if action.clicked() || target.clicked() {
+                                    if url.starts_with("https:") {
+                                        ctx.open_url(egui::OpenUrl::new_tab(url));
+                                    } else if !crate::launch_uri(url) {
+                                        ctx.open_url(egui::OpenUrl::new_tab("https://apps.microsoft.com/detail/9NWFBQ48K1ZF"));
+                                    }
+                                }
+                            });
                         }
+                        ui.separator();
+                        ui.horizontal_wrapped(|ui| {
+                            ui.hyperlink_to(tr("GitHubの公開アプリ"), GITHUB);
+                            if ui.link(tr("Microsoft Storeの公開アプリ")).clicked() {
+                                open_store(ctx, launch_store_app);
+                            }
+                        });
                     });
                     ui.add_space(8.0);
                     ui.allocate_ui_with_layout(

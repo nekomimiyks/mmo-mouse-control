@@ -8,14 +8,13 @@ Auf der Maus gespeicherte Tastenbelegungen funktionieren auch nach dem Schließe
 
 ## Installation
 
-Lade **MMOMouseControl-Setup-0.12.14-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
+Lade **MMOMouseControl-Setup-0.12.15-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
 
 Beim Aktualisieren beendet das Setup die laufende installierte App vor dem Austausch. Wenn die App auf eine Bestätigung wartet, bestätige sie und starte das Setup erneut.
 
-## Neu in 0.12.14
+## Neu in 0.12.15
 
-- Falls nach dem PC-Start oder dem erneuten Anschließen per USB einige Maustasten nicht reagieren, führt ein neuer Link zur dynamischen Beleuchtung in den Windows-Einstellungen.
-- Wählen Sie dort die betroffene Maus aus und deaktivieren Sie die dynamische Beleuchtung für diese Maus manuell. Die App ändert diese Einstellung nicht.
+Unter „Über die App“ können Sie die App im Microsoft Store bewerten und auf GitHub Funktionen vorschlagen oder Fehler melden.
 
 Die Installation erstellt eine Desktopverknüpfung. In der GitHub-Ausgabe kannst du unter **Update-Einstellungen** die Prüfung beim Start aktivieren. Sie ist standardmäßig aus. Microsoft Store verwaltet die Updates der Store-Ausgabe. Wähle bei einer neuen Version **Aktualisieren**, um das geprüfte Installationsprogramm herunterzuladen und zu starten.
 
@@ -50,7 +49,7 @@ Die Screenshots zeigen Beispieleinstellungen.
 
 ![G600r-Tastenbelegung](../../screenshots/localized/de/buttons.png)
 
-![Über die App 0.12.14](../../screenshots/localized/de/about.png)
+![Über die App 0.12.15](../../screenshots/localized/de/about.png)
 
 ## Aus dem Quellcode bauen
 

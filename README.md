@@ -14,16 +14,15 @@ Windows 10 / 11（x64）向けの多ボタンマウス設定ツールです。
 
 ## インストール
 
-1. [最新リリース](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)から **MMOMouseControl-Setup-0.12.14-x64.exe** をダウンロードして実行します。
+1. [最新リリース](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)から **MMOMouseControl-Setup-0.12.15-x64.exe** をダウンロードして実行します。
 2. 旧ポータブル版から移行する場合は、インストーラーで以前の `MMOMouseControl.exe` があるフォルダーを指定します。
 3. 完了画面の後に表示される確認で、今すぐ起動する場合は「はい」、後で起動する場合は「いいえ」を選びます。後からはスタートメニューで開けます。
 
 更新時は、インストーラーが起動中のインストール版を終了してから更新します。アプリが設定の確認を待っている場合は、確認を済ませて終了し、インストーラーを実行し直してください。
 
-## 0.12.14の変更
+## 0.12.15の変更
 
-- PC起動後やUSBの再接続後に一部のボタンが効かない場合に備え、Windowsの動的ライティング設定を開くリンクを追加しました。
-- 症状が出た場合は、設定画面で対象のマウスを選び、動的ライティングを手動でオフにしてください。アプリがこの設定を変更することはありません。
+「アプリについて」から、Microsoft Storeでの評価と、GitHubでの機能リクエスト・不具合報告ができるようになりました。
 
 インストール時にデスクトップショートカットを作成します。GitHub版の **更新設定** で起動時の更新確認を有効にできます。初期状態では無効です。Store版はMicrosoft Storeが更新を管理します。 新しいバージョンが見つかったら、**アップデート** を押すと確認済みのインストーラーが起動します。
 
@@ -39,7 +38,7 @@ G600 / G600rの設定画面は、日本語、英語、中国語（簡体字・�
 
 ## スクリーンショット
 
-0.12.14のサンプル設定を表示しています。
+0.12.15のサンプル設定を表示しています。
 
 ### バックアップ復元の確認
 
@@ -53,7 +52,7 @@ G600 / G600rの設定画面は、日本語、英語、中国語（簡体字・�
 
 ![G600rの通常・Gシフトのボタン割り当て](screenshots/localized/ja/buttons.png)
 
-![アプリについて 0.12.14](screenshots/localized/ja/about.png)
+![アプリについて 0.12.15](screenshots/localized/ja/about.png)
 
 ### M908のキーコンフィグ
 
@@ -85,4 +84,4 @@ WindowsでRust GNUツールチェーン、MinGWのリソースコンパイラ、
 
 インストーラーを作るには、Inno Setupを用意し、ビルド後に **./build-installer.ps1** を実行します。
 
-[配布版に対応するソース v0.12.14](https://github.com/nekomimiyks/mmo-mouse-control/archive/refs/tags/v0.12.14.zip) · [ライセンス](LICENSE) · [プライバシーポリシー](PRIVACY.md)
+[配布版に対応するソース v0.12.15](https://github.com/nekomimiyks/mmo-mouse-control/archive/refs/tags/v0.12.15.zip) · [ライセンス](LICENSE) · [プライバシーポリシー](PRIVACY.md)

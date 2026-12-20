@@ -8,14 +8,13 @@
 
 ## 安裝
 
-從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.14-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
+從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.15-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
 
 更新時，安裝程式會先關閉正在執行的已安裝版本。如果應用程式正在等待確認，請完成確認後重新執行安裝程式。
 
-## 0.12.14 更新內容
+## 0.12.15 更新內容
 
-- 針對電腦啟動或重新連接 USB 後部分滑鼠按鍵失效的問題，新增了開啟 Windows 動態光源設定的連結。
-- 如果發生此問題，請在設定中選取該滑鼠，手動關閉其動態光源。應用程式不會變更此設定。
+在「關於此應用程式」中，可前往 Microsoft Store 評分，或在 GitHub 上建議新功能及回報問題。
 
 安裝時建立桌面捷徑。GitHub 版可在 **更新設定** 中開啟啟動時檢查更新，預設關閉。商店版由 Microsoft Store 管理更新。 找到新版本時，選擇 **更新** 即可下載並啟動經過驗證的安裝程式。
 
@@ -50,7 +49,7 @@
 
 ![G600r 按鍵指派](../../screenshots/localized/zh-Hant/buttons.png)
 
-![關於應用程式 0.12.14](../../screenshots/localized/zh-Hant/about.png)
+![關於應用程式 0.12.15](../../screenshots/localized/zh-Hant/about.png)
 
 ## 從原始碼建置
 
