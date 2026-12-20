@@ -3,6 +3,7 @@
 mod about;
 mod combined;
 mod hid_presence;
+mod first_launch;
 mod capture;
 mod pointer;
 mod settings_backup;
@@ -65,6 +66,8 @@ fn main() -> eframe::Result {
             None => return Ok(()),
         }
     };
+    // Check before settings migration creates the Store data directory.
+    let first_launch = !preview && first_launch::claim();
     if !preview {
         if let Err(error) = settings_backup::apply_pending() {
             settings_backup::show_startup_error(&error);
@@ -85,18 +88,14 @@ fn main() -> eframe::Result {
         },
         Box::new(move |cc| {
             let ctx = &cc.egui_ctx;
-            if preview {
-                theme::install_fonts(ctx);
-            } else {
-                gui::fonts::install(ctx);
-            }
+            theme::install_fonts(ctx);
             let m908 = ui::App::new(ctx, args);
             if preview {
                 return Ok(Box::new(combined::Preview(m908)));
             }
             let g600 = gui::App::new(ctx);
             let restart = store_restart::StoreRestart::register(cc);
-            Ok(Box::new(combined::App::new(ctx, m908, g600, restart)))
+            Ok(Box::new(combined::App::new(ctx, m908, g600, restart, first_launch)))
         }),
     )
 }

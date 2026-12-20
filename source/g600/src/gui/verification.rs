@@ -5,6 +5,75 @@ use std::sync::Mutex;
 
 static LOCALE_LOCK: Mutex<()> = Mutex::new(());
 
+#[test]
+fn lighting_is_inline_and_retries_only_on_click() {
+    use crate::mouse_backup::Mouse;
+    use lighting::Reading::{Off, On, Unknown};
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    i18n::activate("ja");
+    for (model, name) in [(Mouse::G600, "G600"), (Mouse::M908, "M908 / Pusat V8")] {
+        let ctx = egui::Context::default();
+        fonts::install(&ctx);
+        theme::apply(&ctx);
+        let mut panel = lighting::Panel::sample();
+        let mut calls = 0;
+        let mut frame = |events, mice| {
+            panel.status = lighting::Status { mice };
+            let input = egui::RawInput {
+                events,
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(420.0, 650.0))),
+                ..Default::default()
+            };
+            let rendered = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| panel.show(ui, model, name, theme::MUTED));
+            });
+            panel.handle_link(|uri| {
+                assert_eq!(uri, "ms-settings:personalization-lighting");
+                calls += 1;
+                calls == 2
+            });
+            let mut labels = vec![];
+            let mut pos = None;
+            for shape in &rendered.shapes {
+                collect_text(&shape.shape, &mut labels);
+                if let egui::Shape::Text(t) = &shape.shape {
+                    if t.galley.text() == "動的ライティングの設定を開く" {
+                        pos = Some(t.visual_bounding_rect().center());
+                    }
+                }
+            }
+            (labels.join(" "), pos.unwrap(), calls)
+        };
+        for (mice, expected) in [
+            (vec![Off], "オフ"), (vec![On], "オン"), (vec![], "未接続"),
+            (vec![Unknown], "確認できません"), (vec![Off, On], "#2")
+        ] {
+            let (text, _, count) = frame(vec![], mice);
+            assert!(text.contains(&format!("{name}  {expected}")) || (expected == "#2" &&
+                text.contains(&format!("{name} #1  オフ")) && text.contains(&format!("{name} #2  オン"))), "{text}");
+            assert!(!text.contains("自分のデバイスで動的照明を使用する"));
+            assert!(!text.contains("Windows 全体") && !text.contains("Windows全体"));
+            assert_eq!(text.matches(lighting::DEVICE_SWITCH).count(), 1);
+            assert!(text.contains(match model {
+                Mouse::G600 => "画面上部で「G600」を選び",
+                Mouse::M908 => "画面上部で対象のマウスを選び",
+            }));
+            assert_eq!(count, 0);
+        }
+        for attempt in 1..=2 {
+            let (_, pos, _) = frame(vec![], vec![On]);
+            for pressed in [true, false] {
+                frame(vec![egui::Event::PointerMoved(pos), egui::Event::PointerButton {
+                    pos, pressed, button: egui::PointerButton::Primary, modifiers: Default::default(),
+                }], vec![On]);
+            }
+            let (text, _, count) = frame(vec![], vec![On]);
+            assert_eq!(count, attempt);
+            assert_eq!(text.contains("設定を開けませんでした"), attempt == 1);
+        }
+    }
+}
+
 fn identity(name: &str) -> DeviceIdentity {
     DeviceIdentity { path: std::ffi::CString::new(name).unwrap(), serial: Some(name.into()) }
 }
@@ -28,6 +97,7 @@ fn fixture() -> (App, std::sync::mpsc::Receiver<Command>) {
         custom: vec![("My shortcut".into(), Action::Key { modifiers: 1, usage: 6 })],
         custom_path: None, custom_message: String::new(), backup_path: None, confirm: None, backup_confirmation: None,
         pointer: Some(pointer::PointerSettings { speed: 10, acceleration: true, wheel_lines: 3, wheel_chars: 3, wheel_page: false }),
+        lighting: lighting::Panel::sample(),
         pointer_message: String::new(), button_presses: inputlog::Monitor::default(), held: winkeys::Held::default(),
         last_sent: String::new(), in_flight: None, unverified_write: None,
         last_edit: None, edit_snapshot: vec![], last_done: [None; 3], auto_enabled: true,
@@ -89,6 +159,14 @@ fn all_languages_render_main_keys_editors_and_settings_without_device_writes() {
                     }
                 }
                 assert!(!visible.is_empty(), "empty frame: {code}/{width}/{screen}");
+                if screen == 0 {
+                    assert!(visible.contains(&tr("動的ライティング")));
+                    assert!(visible.contains(&tr("動的ライティングの設定を開く")));
+                    assert!(visible.contains(&format!("G600  {}", tr("オン"))));
+                    let device = tr(lighting::DEVICE_SWITCH);
+                    assert_eq!(visible.iter().filter(|s| s.contains(&device)).count(), 1);
+                    assert!(visible.iter().any(|s| s.contains("G600") && s.contains(&device)));
+                }
                 if *code != "ja" && screen != 5 {
                     for text in &visible {
                         assert!(!text.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c)), "untranslated UI: {code}/{width}/{screen}: {text}");
@@ -211,6 +289,8 @@ fn disconnected_screen_still_offers_to_open_a_backup() {
     let (mut app, commands) = fixture();
     assert!(app.update_connection(false));
     assert!(matches!(commands.try_recv(), Ok(Command::Disconnect)));
+    app.pointer = None;
+    app.lighting.status.mice.clear();
     let output = ctx.run(egui::RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| app.body(ui, false));
     });
@@ -219,6 +299,8 @@ fn disconnected_screen_still_offers_to_open_a_backup() {
         collect_text(&shape.shape, &mut visible);
     }
     assert!(visible.iter().any(|label| label == "設定を読み込む"));
+    assert!(visible.contains(&"G600  未接続".to_owned()));
+    assert!(visible.iter().any(|label| label == "動的ライティングの設定を開く"));
     assert!(commands.try_recv().is_err());
 }
 
@@ -676,4 +758,119 @@ fn reconnect_only_reads_the_mouse_and_preserves_pending_edits() {
     assert!(edited.update_connection(true));
     assert!(matches!(rx.try_recv(), Ok(Command::Connect(Some(id))) if id == identity("A")));
     assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn startup_notice_uses_only_the_first_scan_and_only_enabled_mice() {
+    use lighting::{Reading::*, StartupNotice as Notice, Status};
+    let on = Status { mice: vec![Off, On] };
+    for mice in [vec![], vec![Unknown], vec![Off], vec![Off, Unknown]] {
+        let other = Status { mice };
+        let mut notice = Notice::new(true);
+        notice.observe(&other, &other);
+        notice.observe(&on, &on);
+        assert!(matches!(notice, Notice::Done));
+        for (g, m) in [(true, false), (false, true), (true, true)] {
+            let mut notice = Notice::new(true);
+            notice.observe(if g { &on } else { &other }, if m { &on } else { &other });
+            assert!(matches!(notice, Notice::Open { g600, m908, .. } if g600 == g && m908 == m));
+        }
+    }
+    let mut later = Notice::new(false);
+    later.observe(&on, &on);
+    assert!(matches!(later, Notice::Done));
+}
+
+#[test]
+fn first_launch_dialog_clicks_and_locales() {
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    for (code, _) in i18n::LANGUAGES.iter().skip(1) {
+        i18n::activate(code);
+        let ctx = egui::Context::default();
+        fonts::install(&ctx);
+        theme::apply(&ctx);
+        for open in [false, true] {
+            let on = lighting::Panel::sample().status;
+            let mut notice = lighting::StartupNotice::new(true);
+            let mut calls = 0;
+            let mut frame = |events| {
+                notice.observe(&on, &on);
+                let input = egui::RawInput { events, screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO, egui::vec2(600.0, 470.0))), ..Default::default() };
+                let output = ctx.run(input, |ctx| notice.show(ctx, "M908 / Pusat V8", |uri| {
+                    assert_eq!(uri, "ms-settings:personalization-lighting");
+                    calls += 1;
+                    calls == 2
+                }));
+                let mut labels = vec![];
+                let mut pos = None;
+                for shape in &output.shapes {
+                    collect_text(&shape.shape, &mut labels);
+                    if let egui::Shape::Text(t) = &shape.shape {
+                        if t.galley.text() == tr(if open { "設定を開く" } else { "閉じる" }) {
+                            pos = Some(t.visual_bounding_rect().center());
+                        }
+                    }
+                }
+                (labels.join(" "), pos, calls)
+            };
+            for _ in 0..3 { frame(vec![]); }
+            let (text, _, count) = frame(vec![]);
+            assert_eq!(count, 0);
+            assert!(text.contains("G600") && text.contains("M908") && text.contains("G7"));
+            assert_eq!(text.matches(&tr(lighting::DEVICE_SWITCH)).count(), 2);
+            if *code != "ja" {
+                assert!(!text.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c)), "{code}: {text}");
+            }
+            for attempt in 1..=if open { 2 } else { 1 } {
+                frame(vec![]);
+                let pos = frame(vec![]).1.unwrap();
+                for pressed in [true, false] {
+                    frame(vec![egui::Event::PointerMoved(pos), egui::Event::PointerButton {
+                        pos, pressed, button: egui::PointerButton::Primary, modifiers: Default::default(),
+                    }]);
+                }
+                let (text, _, count) = frame(vec![]);
+                assert_eq!(count, if open { attempt } else { 0 });
+                assert_eq!(text.contains("G600"), open && attempt == 1);
+            }
+            assert!(matches!(notice, lighting::StartupNotice::Done));
+        }
+    }
+}
+
+#[test]
+fn pointer_control_positions_match_for_both_models() {
+    use crate::mouse_backup::Mouse;
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    let settings = pointer::PointerSettings { speed: 9, acceleration: false, wheel_lines: 3,
+        wheel_chars: 3, wheel_page: false };
+    for (code, _) in i18n::LANGUAGES.iter().skip(1) {
+        i18n::activate(code);
+        let ctx = egui::Context::default();
+        fonts::install(&ctx);
+        theme::apply(&ctx);
+        for width in [600.0, 866.0, 1060.0] {
+            let render = |model, name: &str| {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+                let output = ctx.run(input, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        assert!(pointer_panel(ui, Some(settings), "", &mut lighting::Panel::sample(), model, name).is_none());
+                    });
+                });
+                let mut controls = vec![];
+                for shape in output.shapes {
+                    if let egui::Shape::Text(t) = shape.shape {
+                        let label = t.galley.text();
+                        if label == tr("動的ライティング") { break; }
+                        controls.push((label.to_string(), t.pos));
+                    }
+                }
+                assert!(controls.len() >= 10, "{code}/{width}: {controls:?}");
+                controls
+            };
+            assert_eq!(render(Mouse::G600, "G600"), render(Mouse::M908, "M908 / Pusat V8"));
+        }
+    }
 }

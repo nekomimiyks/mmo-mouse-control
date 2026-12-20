@@ -375,7 +375,7 @@ impl App {
                 }
             }
         }
-        let width = theme::s(720.0).min((ctx.screen_rect().width() - 48.0).max(300.0));
+        let width = theme::s(720.0).min((ctx.screen_rect().width() - 40.0).max(300.0));
         let maximum = ctx
             .input(|i| i.viewport().monitor_size)
             .map_or(900.0, |m| m.y - 160.0)
@@ -413,10 +413,10 @@ impl App {
                                 ("左", "左クリック"),
                                 ("右", "右クリック"),
                                 ("中", "ホイール押下"),
-                                ("マウスの戻る", "戻る"),
-                                ("マウスの進む", "進む"),
                                 ("ホイールアップ", "ホイール上"),
                                 ("ホイールダウン", "ホイール下"),
+                                ("マウスの戻る", "戻る"),
+                                ("マウスの進む", "進む"),
                                 ("なし", "無効"),
                             ] {
                                 if ui.add(toggle(pal, name, editor.action == action)).clicked() {

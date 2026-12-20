@@ -10,7 +10,8 @@ pub struct Preview(pub ui::App);
 impl eframe::App for Preview {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.0.tick(ctx);
-        self.0.draw(ctx, 0.0, true);
+        let header = crate::capture::sample_header(ctx, false, &mut false);
+        self.0.draw(ctx, header, true);
     }
 }
 
@@ -22,9 +23,6 @@ pub(crate) enum Mouse {
 }
 
 impl Mouse {
-    fn name(self) -> &'static str {
-        match self { Self::G600 => "G600 / G600r", Self::M908 => device::DISPLAY_NAME }
-    }
     fn for_connections(self, m908: bool, g600: bool) -> Self {
         match (m908, g600) {
             (true, false) => Self::M908,
@@ -73,7 +71,8 @@ struct Connections {
     m908: ScanResult,
     g600: ScanResult,
     arrivals: std::collections::HashMap<CString, u64>,
-    lamps: Vec<crate::hid_presence::MouseLamp>,
+    m908_lighting: gui::lighting::Status,
+    g600_lighting: gui::lighting::Status,
 }
 
 #[derive(Default)]
@@ -107,10 +106,12 @@ fn detect_connections() -> Connections {
     });
     let paths = [&m908, &g600].into_iter().filter_map(|r| r.as_ref().ok()).flatten();
     let arrivals = paths.filter_map(|p: &CString| crate::hid_presence::arrival(p).map(|t| (p.clone(), t))).collect();
-    let interfaces = [(&g600, Mouse::G600), (&m908, Mouse::M908)].into_iter()
-        .flat_map(|(paths, mouse)| paths.iter().flatten().map(move |path| (path.as_c_str(), mouse)));
-    let lamps = crate::hid_presence::enabled_lamps(interfaces);
-    Connections { m908, g600, arrivals, lamps }
+    let lighting = crate::hid_presence::Lighting::read();
+    Connections {
+        m908_lighting: lighting.for_paths(m908.as_deref().ok()),
+        g600_lighting: lighting.for_paths(g600.as_deref().ok()),
+        m908, g600, arrivals,
+    }
 }
 
 fn record_removed(removed: &mut HashSet<CString>, before: &[CString], after: &[CString]) {
@@ -149,6 +150,7 @@ pub struct App {
     active: Mouse,
     updates: crate::update::Updates,
     about_open: bool,
+    lighting_notice: gui::lighting::StartupNotice,
     last_availability: (bool, bool),
     watcher: mpsc::Receiver<Connections>,
     m908_detection: Detection,
@@ -156,9 +158,6 @@ pub struct App {
     m908_paths: Option<Vec<CString>>,
     removed_m908: HashSet<CString>,
     arrivals: std::collections::HashMap<CString, u64>,
-    lamps: Vec<crate::hid_presence::MouseLamp>,
-    answered_lamps: HashSet<crate::hid_presence::MouseLamp>,
-    lighting_error: Option<Mouse>,
     close_after_g600: bool,
     confirm_g600_close: bool,
     discard_g600_on_close: bool,
@@ -166,46 +165,8 @@ pub struct App {
     update_drained: bool,
 }
 
-const LIGHTING_SETTINGS: &str = "ms-settings:personalization-lighting";
-
-pub(crate) fn lighting_dialog(
-    ctx: &egui::Context,
-    mouse: Mouse,
-    error: &mut Option<Mouse>,
-    launch: impl FnOnce(&str) -> bool,
-) -> bool {
-    let modal = egui::Modal::new(egui::Id::new(("mouse-lighting", mouse))).show(ctx, |ui| {
-        ui.set_max_width(420.0);
-        ui.heading(tr(format!("{} の動的ライティング", mouse.name())));
-        ui.label(tr(match mouse {
-            Mouse::G600 => "PC起動後やUSBの再接続後に、G7～G20などのボタンに割り当てた操作が効かなくなることがあります。",
-            Mouse::M908 => "PC起動後やUSBの再接続後に、サイドボタンなどに割り当てた操作が効かなくなることがあります。",
-        }));
-        ui.add_space(6.0);
-        ui.label(tr("この症状が出た場合は、Windowsの設定でこのマウスを選び、動的ライティングを手動でオフにしてください。"));
-        ui.add_space(6.0);
-        if ui.link(tr("動的ライティングの設定を開く")).clicked() {
-            if launch(LIGHTING_SETTINGS) { return true; }
-            *error = Some(mouse);
-        }
-        if *error == Some(mouse) {
-            ui.label(tr("設定を開けませんでした。Windowsの「設定」→「個人用設定」→「動的ライティング」を開いてください。"));
-        }
-        ui.button(tr("閉じる")).clicked()
-    });
-    modal.inner || modal.should_close()
-}
-
 impl App {
-    fn show_lighting(&mut self, ctx: &egui::Context) {
-        let Some(lamp) = self.lamps.iter().find(|key| !self.answered_lamps.contains(*key)) else { return };
-        if lighting_dialog(ctx, lamp.mouse, &mut self.lighting_error, crate::launch_uri) {
-            self.lighting_error = None;
-            self.answered_lamps.insert(lamp.clone());
-        }
-    }
-
-    pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App, restart: StoreRestart) -> Self {
+    pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App, restart: StoreRestart, first_launch: bool) -> Self {
         g600.activate(ctx);
         Self {
             m908,
@@ -213,6 +174,7 @@ impl App {
             active: Mouse::default(),
             updates: crate::update::Updates::new(ctx),
             about_open: false,
+            lighting_notice: gui::lighting::StartupNotice::new(first_launch),
             last_availability: (false, false),
             watcher: watch_connections(ctx.clone()),
             m908_detection: Detection::default(),
@@ -220,9 +182,6 @@ impl App {
             m908_paths: None,
             removed_m908: HashSet::new(),
             arrivals: Default::default(),
-            lamps: Vec::new(),
-            answered_lamps: HashSet::new(),
-            lighting_error: None,
             close_after_g600: false,
             confirm_g600_close: false,
             discard_g600_on_close: false,
@@ -288,7 +247,9 @@ impl eframe::App for App {
                 }
             }
             self.arrivals = connections.arrivals;
-            self.lamps = connections.lamps;
+            self.lighting_notice.observe(&connections.g600_lighting, &connections.m908_lighting);
+            self.m908.lighting.status = connections.m908_lighting;
+            self.g600.lighting.status = connections.g600_lighting;
             if let (Some(last), Ok(current)) = (&self.m908_detection.paths, &connections.m908) {
                 record_removed(&mut self.removed_m908, last, current);
             }
@@ -394,10 +355,12 @@ impl eframe::App for App {
             Mouse::M908 => {
                 self.g600.flush_pending(ctx);
                 self.m908.draw(ctx, header, !defer_close);
+                self.m908.lighting.handle_link(crate::launch_uri);
             }
             Mouse::G600 => {
                 self.m908.flush_pending(ctx);
                 self.g600.draw(ctx, header);
+                self.g600.lighting.handle_link(crate::launch_uri);
             }
         }
         if !closing && !self.m908.close_in_progress() && !self.confirm_g600_close {
@@ -424,7 +387,9 @@ impl eframe::App for App {
         if !closing && !self.confirm_g600_close {
             self.updates.show(ctx);
             crate::about::show(ctx, &mut self.about_open);
-            self.show_lighting(ctx);
+            if !self.m908.close_in_progress() {
+                self.lighting_notice.show(ctx, device::DISPLAY_NAME, crate::launch_uri);
+            }
         }
         if self.restart.captures_edits() && self.restart.closing_since().is_none() {
             // A native dialog may dispatch shutdown messages inside a UI frame.
@@ -450,52 +415,19 @@ mod tests {
     use super::Mouse::*;
 
     #[test]
-    fn lighting_notice_only_launches_settings_on_link_click() {
-        use eframe::egui::{self, Event, PointerButton, RawInput, Shape};
-        for mouse in [G600, M908] {
-            for (link, success) in [(false, false), (true, true), (true, false)] {
-                let ctx = egui::Context::default();
-                let mut error = None;
-                let mut closed = false;
-                let mut calls = vec![];
-                let mut frame = |events| {
-                    ctx.run(RawInput { events, ..Default::default() }, |ctx| {
-                        closed = super::lighting_dialog(ctx, mouse, &mut error, |target| {
-                            calls.push(target.to_owned());
-                            success
-                        });
-                    })
-                };
-                // Let the modal center itself, then click the actual rendered control.
-                frame(vec![]);
-                frame(vec![]);
-                let output = frame(vec![]);
-                let label = super::tr(if link { "動的ライティングの設定を開く" } else { "閉じる" });
-                let pos = output.shapes.iter().find_map(|shape| match &shape.shape {
-                    Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect().center()),
-                    _ => None,
-                }).expect("lighting notice control");
-                for pressed in [true, false] {
-                    frame(vec![Event::PointerMoved(pos), Event::PointerButton {
-                        pos, button: PointerButton::Primary, pressed, modifiers: Default::default(),
-                    }]);
-                }
-                assert_eq!(closed, !link || success);
-                assert_eq!(error, (link && !success).then_some(mouse));
-                if link {
-                    assert_eq!(calls, ["ms-settings:personalization-lighting"]);
-                } else {
-                    assert!(calls.is_empty());
-                }
-            }
-        }
+    #[cfg(windows)]
+    #[ignore = "Reads the current Windows lighting switches and connected mice"]
+    fn read_connected_lighting() {
+        super::device::initialize_hid();
+        let c = super::detect_connections();
+        println!("G600: {:?}, M908: {:?}", c.g600_lighting, c.m908_lighting);
     }
 
     #[test]
     #[cfg(windows)]
     #[ignore = "Opens the Windows Dynamic Lighting settings page"]
     fn launch_lighting_settings_on_windows() {
-        assert!(crate::launch_uri(super::LIGHTING_SETTINGS));
+        assert!(crate::launch_uri(super::gui::lighting::SETTINGS_URI));
     }
 
     #[test]

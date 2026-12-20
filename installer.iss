@@ -58,9 +58,11 @@ Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [INI]
+Filename: "{app}\.mmo-first-launch"; Section: "Installation"; Key: "Pending"; String: "1"; Check: IsFreshInstall
 Filename: "{app}\.mmo-installed"; Section: "Installation"; Key: "Managed"; String: "1"
 
 [UninstallDelete]
+Type: files; Name: "{app}\.mmo-first-launch"
 Type: files; Name: "{app}\.mmo-installed"
 
 [Icons]
@@ -77,6 +79,12 @@ const
 
 var
   LegacyPage: TInputDirWizardPage;
+  FreshInstall: Boolean;
+
+function IsFreshInstall: Boolean;
+begin
+  Result := FreshInstall;
+end;
 
 function GetWindowThreadProcessId(Window: HWND; var ProcessId: Cardinal): Cardinal;
   external 'GetWindowThreadProcessId@user32.dll stdcall';
@@ -190,6 +198,8 @@ var
   SourceDir, DataRoot: String;
   ResultCode: Integer;
 begin
+  if CurStep = ssInstall then
+    FreshInstall := not FileExists(ExpandConstant('{app}\.mmo-installed'));
   if CurStep = ssPostInstall then begin
     SourceDir := Trim(LegacyPage.Values[0]);
     if SourceDir <> '' then begin

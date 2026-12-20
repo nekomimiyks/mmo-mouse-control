@@ -12,6 +12,12 @@ pub fn run(language: String, screen: String, output: PathBuf) -> eframe::Result 
         Box::new(move |cc| Ok(Box::new(Capture {
             app: gui::sample(&cc.egui_ctx, &language, &screen),
             about_open: screen == "about",
+            notice: {
+                let mut notice = gui::lighting::StartupNotice::new(screen == "lighting");
+                let on = gui::lighting::Panel::sample().status;
+                notice.observe(&on, &on);
+                notice
+            },
             output,
             start: Instant::now(),
             requested: false,
@@ -22,6 +28,7 @@ pub fn run(language: String, screen: String, output: PathBuf) -> eframe::Result 
 struct Capture {
     app: gui::App,
     about_open: bool,
+    notice: gui::lighting::StartupNotice,
     output: PathBuf,
     start: Instant,
     requested: bool,
@@ -29,17 +36,10 @@ struct Capture {
 
 impl eframe::App for Capture {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        let header = egui::TopBottomPanel::top("mouse-device-selector").show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(tr("マウス"));
-                ui.add(egui::Button::new("G600 / G600r").selected(true));
-                let _ = ui.button(m908ctl::device::DISPLAY_NAME);
-                let _ = ui.button(tr("更新設定"));
-                crate::about::link(ui, &mut self.about_open);
-            });
-        }).response.rect.height();
+        let header = sample_header(ctx, true, &mut self.about_open);
         self.app.draw(ctx, header);
         crate::about::show(ctx, &mut self.about_open);
+        self.notice.show(ctx, m908ctl::device::DISPLAY_NAME, |_| false);
         if !self.requested && self.start.elapsed() >= Duration::from_millis(650) {
             ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::UserData::default()));
             self.requested = true;
@@ -55,4 +55,16 @@ impl eframe::App for Capture {
         }
         ctx.request_repaint_after(Duration::from_millis(50));
     }
+}
+
+pub fn sample_header(ctx: &egui::Context, g600: bool, about: &mut bool) -> f32 {
+    egui::TopBottomPanel::top("mouse-device-selector").show(ctx, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("マウス"));
+            ui.add(egui::Button::new("G600 / G600r").selected(g600));
+            let _ = ui.add(egui::Button::new(m908ctl::device::DISPLAY_NAME).selected(!g600));
+            let _ = ui.button(tr("更新設定"));
+            crate::about::link(ui, about);
+        });
+    }).response.rect.height()
 }

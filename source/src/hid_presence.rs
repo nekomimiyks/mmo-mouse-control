@@ -1,12 +1,11 @@
 //! Match lighting interfaces to connected configuration interfaces by physical USB instance.
-use crate::combined::Mouse;
-use std::{ffi::CStr, ptr::{null, null_mut}};
+use g600ctl::gui::lighting::{Reading, Status};
+use std::{ffi::{CStr, CString}, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Devices::{DeviceAndDriverInstallation::*, Properties::*},
     System::Registry::*,
 };
 
-const LIGHTING: &str = r"Software\Microsoft\Lighting";
 const DEVICES: &str = r"Software\Microsoft\Lighting\Devices";
 const ENABLED: &str = "AmbientLightingEnabled";
 
@@ -75,39 +74,56 @@ fn enabled(key: &OpenKey) -> Option<bool> {
     let mut size = 4;
     let result = unsafe { RegGetValueW(key.0, null(), wide(ENABLED).as_ptr(), RRF_RT_REG_DWORD,
         null_mut(), (&mut value as *mut u32).cast(), &mut size) };
-    if result == 0 && size == 4 { Some(value != 0) } else { None }
+    if result == 0 && size == 4 && value <= 1 { Some(value == 1) } else { None }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct MouseLamp {
-    owner: String,
-    pub mouse: Mouse,
+// Report only the per-device switch. Missing or conflicting values are unknown.
+#[derive(Default)]
+pub struct Lighting {
+    devices: std::collections::HashMap<String, Option<bool>>,
 }
 
-impl MouseLamp {
-    fn from_owner(owner: String, mice: &[(String, Mouse)]) -> Option<Self> {
-        let mouse = mice.iter().find(|(id, _)| *id == owner)?.1;
-        Some(Self { owner, mouse })
+impl Lighting {
+    pub fn read() -> Self {
+        let mut result = Self::default();
+        let Some(devices) = open(DEVICES, KEY_ENUMERATE_SUB_KEYS) else { return result };
+        for index in 0.. {
+            let mut name = [0u16; 256];
+            let mut size = name.len() as u32;
+            if unsafe { RegEnumKeyExW(devices.0, index, name.as_mut_ptr(), &mut size, null_mut(),
+                null_mut(), null_mut(), null_mut()) } != 0 { break; }
+            let name = String::from_utf16_lossy(&name[..size as usize]);
+            let Some(owner) = usb_owner(&format!(r"\\?\{name}")) else { continue };
+            let value = open(&format!(r"{DEVICES}\{name}"), KEY_QUERY_VALUE).as_ref().and_then(enabled);
+            result.record(owner, value);
+        }
+        result
     }
-}
 
-pub fn enabled_lamps<'a>(interfaces: impl Iterator<Item = (&'a CStr, Mouse)>) -> Vec<MouseLamp> {
-    let mut result = Vec::new();
-    if open(LIGHTING, KEY_QUERY_VALUE).as_ref().and_then(enabled) == Some(false) { return result; }
-    let Some(devices) = open(DEVICES, KEY_ENUMERATE_SUB_KEYS) else { return result };
-    let mice: Vec<_> = interfaces.filter_map(|(path, model)| Some((usb_owner(path.to_str().ok()?)?, model))).collect();
-    if mice.is_empty() { return result; }
-    for index in 0.. {
-        let mut name = [0u16; 256];
-        let mut size = name.len() as u32;
-        if unsafe { RegEnumKeyExW(devices.0, index, name.as_mut_ptr(), &mut size, null_mut(),
-            null_mut(), null_mut(), null_mut()) } != 0 { break; }
-        let name = String::from_utf16_lossy(&name[..size as usize]);
-        if open(&format!(r"{DEVICES}\{name}"), KEY_QUERY_VALUE).as_ref().and_then(enabled) != Some(true) { continue; }
-        if let Some(lamp) = usb_owner(&format!(r"\\?\{name}"))
-            .and_then(|owner| MouseLamp::from_owner(owner, &mice)) { result.push(lamp); }
+    fn record(&mut self, owner: String, value: Option<bool>) {
+        self.devices.entry(owner)
+            .and_modify(|previous| { if *previous != value { *previous = None; } })
+            .or_insert(value);
     }
-    result
+
+    pub fn for_paths(&self, paths: Option<&[CString]>) -> Status {
+        let Some(paths) = paths else {
+            return Status::default();
+        };
+        let owners = paths.iter().map(|path| path.to_str().ok().and_then(usb_owner));
+        self.for_owners(owners)
+    }
+
+    fn for_owners(&self, owners: impl Iterator<Item = Option<String>>) -> Status {
+        let mut owners: Vec<_> = owners.collect();
+        owners.sort_unstable();
+        owners.dedup();
+        let mice = owners.iter().map(|owner| {
+            let value = owner.as_ref().and_then(|id| self.devices.get(id)).copied().flatten();
+            Reading::from(value)
+        }).collect();
+        Status { mice }
+    }
 }
 
 #[cfg(test)]
@@ -125,15 +141,21 @@ mod tests {
     }
 
     #[test]
-    fn simultaneous_lamps_match_their_exact_connected_mouse() {
-        let red = r"USB\VID_04D9&PID_FC4D\A";
-        let logi = r"USB\VID_046D&PID_C24A\B";
-        let mice = vec![(logi.into(), Mouse::G600), (red.into(), Mouse::M908)];
-        for (id, expected) in [(red, Mouse::M908), (logi, Mouse::G600)] {
-            let lamp = MouseLamp::from_owner(id.into(), &mice).unwrap();
-            assert_eq!(lamp.mouse, expected);
-            assert_eq!(lamp.owner, id);
-        }
-        assert!(MouseLamp::from_owner(r"USB\VID_04D9&PID_FC4D\C".into(), &mice).is_none());
+    fn lighting_follows_each_physical_mouse() {
+        let mut lighting = Lighting::default();
+        lighting.record("B".into(), Some(false));
+        lighting.record("A".into(), Some(true));
+        let state = lighting.for_owners(["B", "A", "A", "C"].map(|s| Some(s.into())).into_iter());
+        assert_eq!(state.mice, [Reading::On, Reading::Off, Reading::Unknown]);
+        lighting.record("B".into(), Some(true));
+        assert_eq!(lighting.for_owners([Some("B".into())].into_iter()).mice, [Reading::Unknown]);
+    }
+
+    #[test]
+    fn missing_data_is_not_off_or_disconnected() {
+        let lighting = Lighting::default();
+        assert_eq!(lighting.for_paths(None).mice, [Reading::Unknown]);
+        assert_eq!(lighting.for_owners([None].into_iter()).mice, [Reading::Unknown]);
+        assert!(lighting.for_paths(Some(&[])).mice.is_empty());
     }
 }

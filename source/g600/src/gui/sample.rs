@@ -28,11 +28,15 @@ pub fn sample(ctx: &egui::Context, language: &str, screen: &str) -> App {
         keys: edit::keys(), custom: Vec::new(), custom_path: None, custom_message: String::new(),
         backup_path: None, confirm: None, backup_confirmation: None,
         pointer: Some(pointer::PointerSettings { speed: 9, acceleration: false, wheel_lines: 3, wheel_chars: 3, wheel_page: false }),
+        lighting: lighting::Panel::sample(),
         pointer_message: String::new(), button_presses: inputlog::Monitor::default(), held: winkeys::Held::default(),
         last_sent: String::new(), in_flight: None, unverified_write: None, last_edit: None,
         edit_snapshot: vec![], last_done: [None; 3], auto_enabled: true, session_backup: None,
         sync_status: String::new(), led_memory: LedMemory::default(), backup_led_memory: LedMemory::default(),
     };
+    if screen == "settings-off" {
+        app.lighting.status.mice = vec![lighting::Reading::Off];
+    }
     let profiles = REPORT_PROFILES.into_iter().map(|id| {
         let mut raw = vec![0; PROFILE_LEN];
         raw[0] = id;

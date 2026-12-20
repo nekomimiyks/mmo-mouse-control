@@ -171,14 +171,20 @@ pub fn toggle_raw<'a>(text: &str, on: bool) -> egui::Button<'a> {
 pub fn chk(ui: &mut egui::Ui, value: &mut bool, text: impl AsRef<str>) -> egui::Response {
     let on = *value;
     ui.scope(|ui| {
+        let ui_dark = ui.visuals().dark_mode;
+        let (accent, input, border, foreground) = if ui_dark {
+            (ACCENT, INPUT, MUTED, TEXT)
+        } else {
+            (egui::Color32::from_rgb(187, 223, 255), ui.visuals().window_fill,
+                ui.visuals().widgets.inactive.bg_stroke.color, ui.visuals().text_color())
+        };
         let w = &mut ui.visuals_mut().widgets;
         for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
             state.corner_radius = CornerRadius::same(3);
-            state.bg_fill = if on { ACCENT } else { INPUT };
+            state.bg_fill = if on { accent } else { input };
             state.weak_bg_fill = state.bg_fill;
-            state.bg_stroke = Stroke::new(1.0_f32, if on { ACCENT } else { MUTED });
-            // チェックの印と文字は同じ色（egui の仕様）。白にする
-            state.fg_stroke = Stroke::new(1.5_f32, TEXT);
+            state.bg_stroke = Stroke::new(1.0_f32, if on && ui_dark { accent } else { border });
+            state.fg_stroke = Stroke::new(1.5_f32, foreground);
         }
         // egui のチェックボックスは最小幅（interact_size）まで広がるので、□＋文字の幅ちょうどにする
         ui.spacing_mut().interact_size.x = 0.0;
@@ -225,6 +231,7 @@ pub fn color_swatch(ui: &mut egui::Ui, id: &str, rgb: &mut [u8; 3]) -> bool {
 /// 選択欄（ドロップダウン）・数値欄を入力欄の見た目にする: 背景 #0b1220・枠 #40516B・角丸 6。
 /// ホバー中は枠を青にする（開いたメニューの行のホバー色 #374D6B はそのまま）
 pub fn input_scope<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    if !ui.visuals().dark_mode { return ui.scope(add).inner; }
     ui.scope(|ui| {
         let w = &mut ui.visuals_mut().widgets;
         w.inactive.weak_bg_fill = INPUT;

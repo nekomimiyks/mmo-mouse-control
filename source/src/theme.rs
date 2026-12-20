@@ -1,39 +1,7 @@
 use eframe::egui::{self, Color32, Stroke};
 
-pub fn body_px() -> f32 {
-    static BODY: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
-    *BODY.get_or_init(|| {
-        #[cfg(windows)]
-        unsafe {
-            #[link(name = "user32")]
-            extern "system" {
-                fn SystemParametersInfoW(
-                    action: u32,
-                    param: u32,
-                    value: *mut std::ffi::c_void,
-                    flags: u32,
-                ) -> i32;
-                fn GetDpiForSystem() -> u32;
-            }
-            let mut buffer = [0u8; 504];
-            buffer[..4].copy_from_slice(&504u32.to_le_bytes());
-            if SystemParametersInfoW(0x29, 504, buffer.as_mut_ptr().cast(), 0) != 0 {
-                let height = i32::from_le_bytes(buffer[408..412].try_into().unwrap());
-                let dpi = GetDpiForSystem();
-                if height != 0 && dpi != 0 {
-                    return (height.unsigned_abs() as f32 * 96.0 / dpi as f32
-                        * if height > 0 { 0.8 } else { 1.0 })
-                    .round()
-                    .clamp(10.0, 20.0);
-                }
-            }
-        }
-        12.0
-    })
-}
-pub fn s(value: f32) -> f32 {
-    (value * body_px() / 14.0).round()
-}
+use g600ctl::gui::theme as shared;
+pub use shared::{body_px, s};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SystemTheme {
@@ -127,11 +95,14 @@ pub struct Palette {
 }
 impl Palette {
     pub fn new(s: SystemTheme) -> Self {
-        let (bg, surface, alt, text, muted, border) = if s.dark {
-            (0x202020, 0x2B2B2B, 0x242424, 0xF5F5F5, 0xBFBFBF, 0x939393)
-        } else {
-            (0xF3F3F3, 0xFFFFFF, 0xF7F7F7, 0x1A1A1A, 0x5A5A5A, 0x797979)
-        };
+        if s.dark {
+            return Self {
+                bg: shared::BG, surface: shared::PANEL, alt: shared::BUTTON, text: shared::TEXT,
+                muted: shared::MUTED, border: shared::LINE, accent: shared::ACCENT, selected: shared::SELECTED,
+            };
+        }
+        let (bg, surface, alt, text, muted, border) =
+            (0xF3F3F3, 0xFFFFFF, 0xF7F7F7, 0x1A1A1A, 0x5A5A5A, 0x797979);
         let surface = rgb(surface);
         let blend = |a: u8, b: u8| ((a as u16 * 17 + b as u16 * 83) / 100) as u8;
         Self {
@@ -150,12 +121,9 @@ impl Palette {
         }
     }
     pub fn apply(self, ctx: &egui::Context, dark: bool) {
-        let body = body_px();
-        let mut v = if dark {
-            egui::Visuals::dark()
-        } else {
-            egui::Visuals::light()
-        };
+        shared::apply(ctx);
+        if dark { return; }
+        let mut v = egui::Visuals::light();
         v.override_text_color = None;
         v.panel_fill = self.bg;
         v.window_fill = self.surface;
@@ -190,32 +158,14 @@ impl Palette {
             state.corner_radius = egui::CornerRadius::same(6);
         }
         ctx.set_visuals(v);
-        ctx.style_mut(|s| {
-            s.spacing.item_spacing = egui::vec2(8.0, 4.0);
-            s.spacing.button_padding = egui::vec2(8.0, 3.0);
-            s.spacing.interact_size.y = (body + 10.0).max(22.0);
-            s.spacing.slider_width = 108.0;
-            s.spacing.window_margin = egui::Margin::same(8);
-            s.text_styles
-                .insert(egui::TextStyle::Body, egui::FontId::proportional(body));
-            s.text_styles
-                .insert(egui::TextStyle::Button, egui::FontId::proportional(body));
-            s.text_styles.insert(
-                egui::TextStyle::Heading,
-                egui::FontId::proportional(body + 3.0),
-            );
-            s.text_styles.insert(
-                egui::TextStyle::Small,
-                egui::FontId::proportional(body - 1.0),
-            );
-        });
+
     }
     pub fn card(self) -> egui::Frame {
         egui::Frame::new()
             .fill(self.surface)
             .corner_radius(8)
             .inner_margin(8)
-            .stroke(Stroke::new(1.0_f32, self.border.gamma_multiply(0.35)))
+            .stroke(Stroke::new(1.0_f32, self.border))
     }
     pub fn primary(self, label: &str) -> egui::Button<'_> {
         egui::Button::new(
@@ -229,35 +179,8 @@ impl Palette {
         .corner_radius(6)
     }
 }
-pub fn install_fonts(ctx: &egui::Context) {
-    let root = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:\\Windows".into()))
-        .join("Fonts");
-    for (file, index) in [("meiryo.ttc", 2), ("YuGothM.ttc", 1)] {
-        if let Ok(bytes) = std::fs::read(root.join(file)) {
-            let mut data = egui::FontData::from_owned(bytes);
-            data.index = index;
-            let mut fonts = egui::FontDefinitions::default();
-            fonts.font_data.insert("japanese".into(), data.into());
-            fonts
-                .families
-                .get_mut(&egui::FontFamily::Proportional)
-                .unwrap()
-                .insert(0, "japanese".into());
-            let mut bold_family = fonts.families[&egui::FontFamily::Proportional].clone();
-            if let Ok(bytes) = std::fs::read(root.join("meiryob.ttc")) {
-                let mut bold = egui::FontData::from_owned(bytes);
-                bold.index = 2;
-                fonts.font_data.insert("japanese-bold".into(), bold.into());
-                bold_family.insert(0, "japanese-bold".into());
-            }
-            fonts
-                .families
-                .insert(egui::FontFamily::Name("bold".into()), bold_family);
-            ctx.set_fonts(fonts);
-            break;
-        }
-    }
-}
+pub use g600ctl::gui::fonts::install as install_fonts;
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,13 +7,15 @@ mod verification;
 mod inputlog;
 pub mod i18n;
 mod layout;
-mod pointer;
+pub mod lighting;
+pub mod pointer;
 mod press;
 mod sample;
 pub use sample::sample;
 pub mod single;
 mod sync;
-mod theme;
+pub mod theme;
+pub use view::pointer_panel;
 mod view;
 mod winkeys;
 mod worker;
@@ -86,6 +88,7 @@ pub struct App {
     confirm: Option<(String, Vec<String>, Command)>,
     backup_confirmation: Option<(Option<DeviceIdentity>, bool)>,
     /// Windows のポインター設定（画面の値 = Windows に反映済みの値）
+    pub lighting: lighting::Panel,
     pointer: Option<pointer::PointerSettings>, pointer_message: String,
     /// 押されている物理ボタン（FF80 の入力レポートから。bit n = ボタン n+1）、PC に届いている入力、表示用の最後の入力
     button_presses: inputlog::Monitor, held: winkeys::Held, last_sent: String,
@@ -122,6 +125,7 @@ impl App {
         let mut app = Self { language, settings_open: false, commands, responses, settings: None, edits: Vec::new(), device_identity: None, connected: false,
             busy: false, tab: 0, tab_initialized: false, last_backup_path: None, source: String::new(), message: String::new(),
             button_editor: None, screen: Screen::Main, keys: edit::keys(), custom, custom_path, custom_message, backup_path: None,
+            lighting: lighting::Panel::default(),
             confirm: None, backup_confirmation: None, pointer: None, pointer_message: String::new(),
             button_presses, held: winkeys::Held::default(), last_sent: String::new(),
             in_flight: None, unverified_write: None, last_edit: None, edit_snapshot: Vec::new(), last_done: [None; 3],
@@ -637,13 +641,13 @@ fn assignment_name(action: Action, custom: &[(String, Action)]) -> String {
 
 /// スライダー（数値は出さない）＋固定幅の数値欄。戻り値は (値が変わった, 確定した)。
 /// 確定 = ドラッグを離した、またはクリック・キー・数値入力で変わった。
-fn live_slider(ui: &mut egui::Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>, log: bool, step: f64, width: f32, reserve: f32) -> (bool, bool) {
+pub fn live_slider(ui: &mut egui::Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>, log: bool, step: f64, width: f32, reserve: f32) -> (bool, bool) {
     let gap = ui.spacing().item_spacing.x;
     let suffix_width = if reserve > 0.0 { reserve + gap } else { 0.0 };
     let available = (ui.available_width() - suffix_width).max(0.0);
     let height = theme::s(24.0).max(ui.spacing().interact_size.y);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(available, height), egui::Sense::hover());
-    let width = theme::s(width).min(available * 0.5);
+    let width = theme::s(width).max(ui.spacing().interact_size.x).min(available * 0.5);
     let slider_w = (available - width - gap).max(0.0);
     let slider_rect = egui::Rect::from_min_size(rect.min, egui::vec2(slider_w, height));
     let field_rect = egui::Rect::from_min_max(egui::pos2(rect.right() - width, rect.top()), rect.max);
@@ -652,7 +656,8 @@ fn live_slider(ui: &mut egui::Ui, value: &mut u32, range: std::ops::RangeInclusi
     slider_ui.set_clip_rect(slider_rect.intersect(ui.clip_rect()));
     let mut field_ui = ui.new_child(egui::UiBuilder::new().max_rect(field_rect)
         .layout(egui::Layout::left_to_right(egui::Align::Center)));
-    field_ui.set_clip_rect(field_rect.intersect(ui.clip_rect()));
+    field_ui.spacing_mut().interact_size.x = width;
+    field_ui.set_clip_rect(field_rect.expand(1.0).intersect(ui.clip_rect()));
     // スライダー: egui 自身の描画は透明にして、図のとおりに自分で描く
     // （細いレール #40516B、つまみより左は #69B4FF、つまみは直径 14 の塗りつぶしの丸 #F1F5F9・枠なし）
     let (lo, hi) = (*range.start() as f64, *range.end() as f64);
@@ -779,9 +784,14 @@ fn paint_slider(ui: &egui::Ui, response: &egui::Response, norm: f32) {
     let rail = egui::Rect::from_min_max(egui::pos2(rect.left(), cy - 2.0), egui::pos2(rect.right(), cy + 2.0));
     let p = ui.painter();
     let alpha = if ui.is_enabled() { 1.0 } else { 0.4 };
-    p.rect_filled(rail, egui::CornerRadius::same(2), theme::LINE.gamma_multiply(alpha));
-    p.rect_filled(egui::Rect::from_min_max(rail.min, egui::pos2(x, rail.max.y)), egui::CornerRadius::same(2), theme::ACCENT.gamma_multiply(alpha));
-    let knob = if response.hovered() || response.dragged() { egui::Color32::WHITE } else { theme::TEXT };
+    let (line, accent, text) = if ui.visuals().dark_mode {
+        (theme::LINE, theme::ACCENT, theme::TEXT)
+    } else {
+        (ui.visuals().widgets.inactive.bg_stroke.color, ui.visuals().hyperlink_color, ui.visuals().text_color())
+    };
+    p.rect_filled(rail, egui::CornerRadius::same(2), line.gamma_multiply(alpha));
+    p.rect_filled(egui::Rect::from_min_max(rail.min, egui::pos2(x, rail.max.y)), egui::CornerRadius::same(2), accent.gamma_multiply(alpha));
+    let knob = if ui.visuals().dark_mode && (response.hovered() || response.dragged()) { egui::Color32::WHITE } else { text };
     p.circle_filled(egui::pos2(x, cy), 7.0, knob.gamma_multiply(alpha));
 }
 

@@ -6,7 +6,7 @@ use crate::{
     theme::{self, Palette, SystemTheme},
 };
 use eframe::egui::{self, RichText, Stroke, Vec2};
-use g600ctl::{gui::{file_dialog, i18n::tr}, mouse_backup::Mouse};
+use g600ctl::{gui::{self, file_dialog, i18n::tr, theme as shared}, mouse_backup::Mouse};
 use m908ctl::{
     device::{self, Device},
     identification::{self, Client, State},
@@ -172,6 +172,7 @@ pub struct App {
     capture_sent: bool,
     started: Instant,
     pointer: Option<pointer::PointerSettings>,
+    pub(crate) lighting: g600ctl::gui::lighting::Panel,
     pointer_message: String,
     pointer_pending: bool,
     editor: Option<Editor>,
@@ -246,9 +247,9 @@ fn toggle(p: Palette, text: impl Into<String>, on: bool) -> egui::Button<'static
 }
 fn heading(ui: &mut egui::Ui, p: Palette, title: &str, description: &str) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(bold(title).size(theme::body_px() + 1.0));
+        ui.label(shared::bold(title).size(theme::body_px() + 1.0));
         if !description.is_empty() {
-            ui.label(note(description, p));
+            ui.label(note(tr(description), p));
         }
     });
 }
@@ -309,62 +310,6 @@ fn check(ui: &mut egui::Ui, pal: Palette, value: &mut bool, text: &str) -> egui:
     })
     .inner
 }
-// G600rと同じ細いレール、左側のアクセント色、直径14の丸いつまみ。
-fn slider_field(
-    ui: &mut egui::Ui,
-    pal: Palette,
-    value: &mut u32,
-    range: std::ops::RangeInclusive<u32>,
-    reserve: f32,
-) -> bool {
-    let field_width = theme::s(if *range.end() <= 100 { 46.0 } else { 60.0 });
-    let width = (ui.available_width() - field_width - reserve - 16.0).max(60.0);
-    let (min, max) = (*range.start() as f32, *range.end() as f32);
-    let response = ui
-        .scope(|ui| {
-            ui.spacing_mut().slider_width = width;
-            let v = ui.visuals_mut();
-            v.selection.bg_fill = egui::Color32::TRANSPARENT;
-            for w in [
-                &mut v.widgets.inactive,
-                &mut v.widgets.hovered,
-                &mut v.widgets.active,
-            ] {
-                w.bg_fill = egui::Color32::TRANSPARENT;
-                w.bg_stroke = Stroke::NONE;
-                w.fg_stroke = Stroke::NONE;
-                w.expansion = 0.0;
-            }
-            ui.add(egui::Slider::new(value, range.clone()).show_value(false))
-        })
-        .inner;
-    let r = response.rect;
-    let norm = (*value as f32 - min) / (max - min);
-    let radius = r.height() / 2.5;
-    let x = r.left() + radius + (r.width() - 2.0 * radius) * norm.clamp(0.0, 1.0);
-    let y = r.center().y;
-    let alpha = if ui.is_enabled() { 1.0 } else { 0.4 };
-    ui.painter().rect_filled(
-        egui::Rect::from_min_max(
-            egui::pos2(r.left(), y - 2.0),
-            egui::pos2(r.right(), y + 2.0),
-        ),
-        2,
-        pal.border.gamma_multiply(alpha),
-    );
-    ui.painter().rect_filled(
-        egui::Rect::from_min_max(egui::pos2(r.left(), y - 2.0), egui::pos2(x, y + 2.0)),
-        2,
-        pal.accent.gamma_multiply(alpha),
-    );
-    ui.painter()
-        .circle_filled(egui::pos2(x, y), 7.0, pal.text.gamma_multiply(alpha));
-    let field = ui.add_sized(
-        [field_width, theme::s(24.0)],
-        egui::DragValue::new(value).range(range),
-    );
-    response.changed() || field.changed()
-}
 const SIDE: [[usize; 3]; 4] = [[6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17]];
 
 pub(crate) fn settings_directory() -> std::path::PathBuf {
@@ -424,6 +369,11 @@ impl App {
         } else {
             Vec::new()
         };
+        let lighting = if options.capture.is_some() {
+            g600ctl::gui::lighting::Panel::sample()
+        } else {
+            Default::default()
+        };
         let pointer = if options.capture.is_some() {
             Some(pointer::PointerSettings {
                 speed: pointer::SPEED_DEFAULT,
@@ -465,6 +415,7 @@ impl App {
             capture_sent: false,
             started: Instant::now(),
             pointer,
+            lighting,
             pointer_message: String::new(),
             pointer_pending: false,
             editor: None,
@@ -1076,7 +1027,7 @@ impl App {
     fn status(&mut self, ui: &mut egui::Ui) {
         let p = self.pal;
         ui.horizontal_wrapped(|ui| {
-            ui.label(bold(if self.preview() {
+            let status = if self.preview() {
                 "● プレビュー"
             } else if self.live.is_some() {
                 "● 接続済み"
@@ -1084,11 +1035,13 @@ impl App {
                 "● 未接続"
             } else {
                 "● 機器を検出"
-            }));
+            };
+            let color = if self.live.is_some() || self.preview() { p.accent } else { ui.visuals().error_fg_color };
+            ui.label(shared::bold(status).color(color));
             if ui
                 .add_enabled(
                     self.job.is_none() && self.identification.is_none() && !self.preview(),
-                    egui::Button::new("再読み込み").small(),
+                    egui::Button::new(tr("再読み込み")).small(),
                 )
                 .clicked()
             {
@@ -1098,14 +1051,14 @@ impl App {
                     self.scan();
                 }
                 match pointer::read() {
-                    Ok(v) => self.pointer = Some(v),
+                    Ok(v) => { self.pointer = Some(v); self.pointer_message.clear(); },
                     Err(e) => self.pointer_message = e,
                 }
             }
+            let id = ui.label(note("VID/PID: 04D9/FC4D", p));
             if let Some(d) = self.devices.get(self.selected_device).filter(|d| d.is_config()) {
-                ui.label(note(d.name.as_str(), p));
+                id.on_hover_text(&d.name);
             }
-            ui.label(note("VID/PID: 04D9/FC4D", p));
             ui.label(note(
                 if self.backup_view {
                     "表示元: ファイル／編集データ"
@@ -1117,17 +1070,17 @@ impl App {
                 p,
             ));
             if let Some(s) = &self.live {
-                ui.label(format!(
+                ui.label(tr(format!(
                     "使用中: プロファイル{} / DPIスロット{}",
                     s.active() + 1,
                     s.parts[1][s.active()][8] + 1
-                ));
+                )));
+            }
+            if ui.small_button(tr("設定")).clicked() {
+                self.show_settings = !self.show_settings;
             }
             if ui.small_button("デバイス情報").clicked() {
                 self.show_device = true;
-            }
-            if ui.small_button("表示設定").clicked() {
-                self.show_settings = true;
             }
             if self.job.is_some() {
                 ui.spinner();
@@ -1136,7 +1089,7 @@ impl App {
         });
     }
     fn profile_label(&self, i: usize) -> String {
-        format!(
+        tr(format!(
             "プロファイル{}{}",
             i + 1,
             if self.live.as_ref().is_some_and(|s| s.active() == i) {
@@ -1144,7 +1097,7 @@ impl App {
             } else {
                 ""
             }
-        )
+        ))
     }
     fn tabs(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
@@ -1160,74 +1113,23 @@ impl App {
         });
     }
     fn pointer_panel(&mut self, ui: &mut egui::Ui) {
-        let pal = self.pal;
-        pal.card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            heading(
-                ui,
-                pal,
-                "カーソル・ホイール",
-                "Windows の設定（このPCのすべてのマウス共通）",
-            );
-            let Some(mut p) = self.pointer else {
-                ui.label("Windowsの設定を読み取れません。");
-                return;
-            };
-            let before = p;
-            ui.add_enabled_ui(true, |ui| {
-                ui.horizontal(|ui| {
-                    ui.allocate_ui_with_layout(
-                        Vec2::new(theme::s(120.0), 20.0),
-                        egui::Layout::left_to_right(egui::Align::Center),
-                        |ui| {
-                            ui.set_min_width(theme::s(120.0));
-                            ui.label("カーソルの速さ");
-                        },
-                    );
-                    slider_field(ui, pal, &mut p.speed, 1..=20, 80.0);
-                    check(ui, pal, &mut p.acceleration, "加速");
-                });
-                let column_count = if ui.available_width() < 720.0 { 1 } else { 2 };
-                ui.columns(column_count, |columns| {
-                    columns[0].horizontal(|ui| {
-                        ui.label("スクロール行数");
-                        ui.add_enabled_ui(!p.wheel_page, |ui| {
-                            slider_field(ui, pal, &mut p.wheel_lines, 1..=100, 88.0);
-                        });
-                        check(ui, pal, &mut p.wheel_page, "1画面ずつ");
-                    });
-                    let second = columns.len() - 1;
-                    columns[second].horizontal(|ui| {
-                        ui.label("横スクロール（チルト）")
-                            .on_hover_text("Windowsの全マウス共通の設定です。");
-                        slider_field(ui, pal, &mut p.wheel_chars, 1..=100, 24.0);
-                        ui.label(note("文字", pal));
-                    });
-                });
-            });
-            if p != before && !self.preview() {
-                let dragging = ui.input(|i| i.pointer.any_down());
-                match pointer::write(p, !dragging) {
-                    Ok(()) => {
-                        self.pointer = Some(p);
-                        self.pointer_pending = dragging;
-                        self.pointer_message.clear();
-                    }
-                    Err(e) => self.pointer_message = e,
+        let edit = gui::pointer_panel(ui, self.pointer, &self.pointer_message,
+            &mut self.lighting, Mouse::M908, device::DISPLAY_NAME);
+        if self.preview() { return; }
+        let released = self.pointer_pending && !ui.input(|i| i.pointer.any_down());
+        if let Some((p, persist)) = edit.or_else(|| self.pointer.filter(|_| released).map(|p| (p, true))) {
+            if !self.pointer_pending && self.pointer == Some(p) { return; }
+            match pointer::write(p, persist) {
+                Ok(()) => {
+                    self.pointer = Some(p);
+                    self.pointer_pending = !persist;
+                    self.pointer_message.clear();
                 }
+                Err(e) => self.pointer_message = e,
             }
-            // ドラッグ中の変更も、離したフレームで永続化する。
-            if !self.preview() && self.pointer_pending && !ui.input(|i| i.pointer.any_down()) {
-                match pointer::write(p, true) {
-                    Ok(()) => self.pointer_pending = false,
-                    Err(e) => self.pointer_message = e,
-                }
-            }
-            if !self.pointer_message.is_empty() {
-                ui.label(note(&self.pointer_message, pal));
-            }
-        });
+        }
     }
+
     fn main_screen(&mut self, ui: &mut egui::Ui) {
         let pal = self.pal;
         self.pointer_panel(ui);
@@ -1240,9 +1142,9 @@ impl App {
             let p = &mut self.profiles[self.profile];
             ui.horizontal_wrapped(|ui| {
                 ui.label("LED");
-                ui.color_edit_button_srgb(&mut p.color);
-                egui::ComboBox::from_id_salt("effect")
-                    .width(95.0)
+                shared::color_swatch(ui, "led_color", &mut p.color);
+                shared::input_scope(ui, |ui| egui::ComboBox::from_id_salt("effect")
+                    .width(theme::s(110.0))
                     .selected_text(EFFECTS[p.effect])
                     .show_ui(ui, |ui| {
                         for (i, e) in EFFECTS.iter().enumerate() {
@@ -1250,84 +1152,56 @@ impl App {
                                 ui.selectable_value(&mut p.effect, i, *e);
                             }
                         }
-                    });
-                ui.label("明るさ");
-                ui.add(egui::DragValue::new(&mut p.brightness).range(1..=3));
-                ui.label("速度");
-                ui.add(egui::DragValue::new(&mut p.speed).range(1..=8));
+                    }));
+                ui.label(tr("明るさ"));
+                shared::input_scope(ui, |ui| ui.add(egui::DragValue::new(&mut p.brightness).range(1..=3)));
+                ui.label(tr("速度"));
+                shared::input_scope(ui, |ui| ui.add(egui::DragValue::new(&mut p.speed).range(1..=8)));
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label("ポーリング");
-                egui::ComboBox::from_id_salt("poll")
-                    .width(90.0)
+                ui.label(tr("ポーリング"));
+                shared::input_scope(ui, |ui| egui::ComboBox::from_id_salt("poll")
+                    .width(theme::s(90.0))
                     .selected_text(format!("{} Hz", p.poll))
                     .show_ui(ui, |ui| {
                         for rate in [125, 250, 500, 1000] {
                             ui.selectable_value(&mut p.poll, rate, format!("{rate} Hz"));
                         }
-                    });
+                    }));
             });
         });
         pal.card().show(ui, |ui| {
             ui.set_width(ui.available_width());
             heading(ui, pal, "DPI", "5段階 / 200〜12400 DPI");
             let cols = if ui.available_width() >= 500.0 { 2 } else { 1 };
-            let cell = (ui.available_width() - 8.0 * (cols - 1) as f32) / cols as f32;
-            let grid_slots: usize = 5;
-            for row in 0..grid_slots.div_ceil(cols) {
-                ui.horizontal_top(|ui| {
-                    for col in 0..cols {
+            let p = &mut self.profiles[self.profile];
+            for row in 0..p.dpi.len().div_ceil(cols) {
+                ui.columns(cols, |cells| {
+                    for (col, cell) in cells.iter_mut().enumerate() {
                         let i = row * cols + col;
-                        if i >= grid_slots {
-                            break;
-                        }
-                        ui.allocate_ui_with_layout(
-                            Vec2::new(cell, 0.0),
-                            egui::Layout::top_down(egui::Align::Min),
-                            |ui| {
-                                ui.set_width(cell);
-                                egui::Frame::new()
-                                    .fill(pal.alt)
-                                    .stroke(Stroke::new(1.0_f32, pal.border.gamma_multiply(0.4)))
-                                    .corner_radius(6)
-                                    .inner_margin(8)
-                                    .show(ui, |ui| {
-                                        ui.set_width((cell - 18.0).max(160.0));
-                                        let p = &mut self.profiles[self.profile];
-                                        ui.horizontal(|ui| {
-                                            ui.label(bold(format!("DPI {}", i + 1)));
-                                            let last = p.enabled[i]
-                                                && p.enabled.iter().filter(|v| **v).count() == 1;
-                                            ui.add_enabled_ui(!last, |ui| {
-                                                check(ui, pal, &mut p.enabled[i], "有効")
-                                            })
-                                            .inner
-                                            .on_disabled_hover_text(
-                                                "最低1段階は有効にしてください",
-                                            );
-                                        });
-                                        ui.add_enabled_ui(p.enabled[i], |ui| {
-                                            ui.horizontal(|ui| {
-                                                if slider_field(
-                                                    ui,
-                                                    pal,
-                                                    &mut p.dpi[i],
-                                                    200..=12400,
-                                                    0.0,
-                                                ) {
-                                                    p.dpi[i] = model::normalize_dpi(p.dpi[i]);
-                                                }
-                                            });
-                                        });
-                                    });
-                            },
-                        );
+                        if i >= p.dpi.len() { break; }
+                        shared::sub_box().fill(pal.bg).stroke(Stroke::new(1.0_f32, pal.border)).show(cell, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(bold(format!("DPI {}", i + 1)));
+                                let last = p.enabled[i] && p.enabled.iter().filter(|v| **v).count() == 1;
+                                ui.add_enabled_ui(!last, |ui| shared::chk(ui, &mut p.enabled[i], "有効"))
+                                    .inner.on_disabled_hover_text("最低1段階は有効にしてください");
+                            });
+                            ui.horizontal(|ui| {
+                                if !p.enabled[i] {
+                                    ui.add_sized([theme::s(60.0), theme::s(24.0)], egui::Label::new(note(tr("無効"), pal)));
+                                } else if gui::live_slider(ui, &mut p.dpi[i], 200..=12400, false, 1.0, 60.0, 0.0).0 {
+                                    p.dpi[i] = model::normalize_dpi(p.dpi[i]);
+                                }
+                            });
+                        });
                     }
                 });
             }
             if ui
                 .add(
-                    pal.primary("キーコンフィグ（ボタンの割り当て）を開く ▶")
+                    pal.primary(&tr("キーコンフィグ（ボタンの割り当て）を開く ▶"))
                         .min_size(Vec2::new(0.0, 28.0)),
                 )
                 .clicked()
@@ -1477,7 +1351,7 @@ impl App {
             });
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(ready, egui::Button::new("このプロファイルを使用")).clicked() { self.send_apply(true); }
+            if ui.add_enabled(ready, egui::Button::new(tr("このプロファイルを使用"))).clicked() { self.send_apply(true); }
             if ui.add_enabled(!self.preview(), egui::Button::new("起動時の編集状態に戻す"))
                 .on_hover_text("画面を起動後最初に読み取った内容へ戻します。本体には自動では書き込みません。")
                 .clicked() { self.confirm_reset = true; }
@@ -1526,8 +1400,8 @@ impl App {
             let gap = theme::s(12.0);
             let cell =
                 ((ui.available_width() - (cols - 1) as f32 * gap) / cols as f32).floor() - 1.0;
-            let name_width = theme::s(140.0).min(cell * 0.55);
-            let action_width = (cell - name_width - 8.0).max(40.0);
+            let name_width = theme::s(140.0).min(cell * 0.42);
+            let action_width = (cell - name_width - 4.0).max(40.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for _ in 0..cols {
@@ -1606,13 +1480,17 @@ impl App {
         }
     }
     fn keys_screen(&mut self, ui: &mut egui::Ui) {
-        let narrow = ui.available_width() < 760.0;
+        let measure = |text: String| ui.painter().layout_no_wrap(text, egui::FontId::new(theme::body_px() + 2.0, shared::bold_family()), self.pal.text).size().x;
+        let needed = measure(tr("キーコンフィグ")) + measure(tr("◀ 戻る"))
+            + (0..5).map(|i| measure(self.profile_label(i))).sum::<f32>()
+            + 12.0 * ui.spacing().button_padding.x + 7.0 * ui.spacing().item_spacing.x;
+        let narrow = ui.available_width() < needed;
         ui.horizontal(|ui| {
-            if ui.button("◀ 戻る").clicked() {
+            if ui.button(tr("◀ 戻る")).clicked() {
                 self.page = 0;
                 self.editor = None;
             }
-            ui.label(bold("キーコンフィグ").size(14.0));
+            ui.label(shared::bold("キーコンフィグ").size(theme::body_px() + 2.0));
             if !narrow {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     for i in (0..5).rev() {
@@ -1630,12 +1508,16 @@ impl App {
         if narrow {
             self.tabs(ui);
         }
-        self.pal.card().show(ui, |ui| {
+        self.pal.card().inner_margin(egui::Margin::symmetric(10, 4)).corner_radius(6).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.label("押したボタン:");
-                ui.label(self.physical_slot.map(|s| BUTTONS[s]).unwrap_or("—"));
-                ui.add_space(theme::s(16.0));
+                let last = self.physical_slot.map(|s| BUTTONS[s]).unwrap_or("—");
+                let width = ui.available_width();
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(width * 0.34, theme::s(22.0)), egui::Sense::hover());
+                let mut cell = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(Vec2::new(4.0, 0.0)))
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)));
+                cell.add(egui::Label::new(bold(format!("{} {last}", tr("押したボタン:")))).truncate())
+                    .on_hover_text(last);
                 if let Some(client) = &self.identification {
                     ui.label(note(
                         if client.stopping {
@@ -1661,11 +1543,10 @@ impl App {
                 } else {
                     ui.label(note("フォーカスが戻ると自動識別", self.pal));
                 }
+                ui.add_space(theme::s(12.0));
+                ui.label(note("別のウィンドウに移ると通常の割り当てに戻ります。", self.pal))
+                    .on_hover_text("キーコンフィグで自動識別します。別ウィンドウへ移ると変更後の設定へ直接戻り、戻ると識別を再開します。");
             });
-            ui.label(note(
-                "キーコンフィグで自動識別します。別ウィンドウへ移ると変更後の設定へ直接戻り、戻ると識別を再開します。",
-                self.pal,
-            ));
         });
         self.key_group(
             ui,
@@ -1723,7 +1604,7 @@ impl App {
             return;
         }
         let mut open = true;
-        egui::Window::new("表示設定")
+        egui::Window::new(tr("設定"))
             .open(&mut open)
             .default_width(420.0)
             .show(ctx, |ui| {
@@ -1740,7 +1621,6 @@ impl App {
                     }
                 });
                 ui.label("DPI: Windowsの表示倍率にモニターごとに追従します。");
-                ui.label("画面構成・文字・余白はG600r制御ソフトと共通です。");
             });
         self.show_settings = open;
     }
@@ -1750,6 +1630,7 @@ impl App {
         self.pal.apply(ctx, self.last_theme.dark);
         if !self.preview() {
             self.pointer = pointer::read().ok();
+            self.pointer_message.clear();
         }
     }
 
@@ -1999,7 +1880,7 @@ impl App {
                 .input(|i| i.viewport().monitor_size)
                 .unwrap_or(Vec2::new(1920.0, 1080.0));
             let width = theme::s(if self.page == 0 { 1010.0 } else { 1060.0 })
-                .min((monitor.x - 40.0).max(600.0));
+                .min((monitor.x - 32.0).max(600.0));
             let height = (content_height + header_height + 20.0)
                 .max(self.editor_bottom + 12.0)
                 .clamp(300.0, (monitor.y - 60.0).max(300.0));

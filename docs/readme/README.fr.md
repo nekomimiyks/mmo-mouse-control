@@ -8,13 +8,13 @@ Les affectations de boutons enregistrées dans la souris restent actives après 
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.15-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.16-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.15
+## Nouveautés de la version 0.12.16
 
-Dans « À propos », vous pouvez évaluer l’application dans le Microsoft Store et proposer une fonctionnalité ou signaler un bug sur GitHub.
+Les réglages des G600 et M908 ont désormais la même disposition. Au premier lancement, si l’éclairage dynamique de la souris est actif, l’application indique où le régler dans Windows.
 
 L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
@@ -49,7 +49,7 @@ Les captures illustrent des réglages d’exemple.
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
 
-![À propos de l’application 0.12.15](../../screenshots/localized/fr/about.png)
+![À propos de l’application 0.12.16](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

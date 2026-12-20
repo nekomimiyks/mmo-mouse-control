@@ -8,13 +8,13 @@ Las asignaciones guardadas en el ratón siguen funcionando al cerrar la aplicaci
 
 ## Instalación
 
-Descarga **MMOMouseControl-Setup-0.12.15-x64.exe** desde [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) y ejecútalo. Si usabas la versión portátil, selecciona su carpeta durante la instalación. Al terminar, elige **Sí** para abrir la aplicación o **No** para salir.
+Descarga **MMOMouseControl-Setup-0.12.16-x64.exe** desde [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) y ejecútalo. Si usabas la versión portátil, selecciona su carpeta durante la instalación. Al terminar, elige **Sí** para abrir la aplicación o **No** para salir.
 
 Durante una actualización, el instalador cierra la copia instalada antes de reemplazarla. Si la aplicación espera una confirmación, responde y vuelve a ejecutar el instalador.
 
-## Novedades en 0.12.15
+## Novedades en 0.12.16
 
-Desde «Acerca de la app» puedes calificar la aplicación en Microsoft Store y solicitar funciones o informar de errores en GitHub.
+Unificamos la disposición de los ajustes del G600 y el M908. Si la iluminación dinámica del ratón está activada, al iniciar la aplicación por primera vez verás cómo acceder a la configuración de Windows.
 
 El instalador crea un acceso directo en el escritorio. En la edición de GitHub, puedes activar la búsqueda al iniciar en **Ajustes de actualización**. Está desactivada de forma predeterminada. Microsoft Store gestiona las actualizaciones de su edición. Si hay una versión nueva, elige **Actualizar** para descargar e iniciar el instalador verificado.
 
@@ -49,7 +49,7 @@ Las capturas muestran ajustes de ejemplo.
 
 ![Asignación de botones del G600r](../../screenshots/localized/es/buttons.png)
 
-![Acerca de la aplicación 0.12.15](../../screenshots/localized/es/about.png)
+![Acerca de la aplicación 0.12.16](../../screenshots/localized/es/about.png)
 
 ## Compilar desde el código fuente
 

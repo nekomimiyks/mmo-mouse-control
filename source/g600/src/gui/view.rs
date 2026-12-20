@@ -11,6 +11,86 @@ const SEP_SPACE: f32 = 10.0;
 /// 「登録済みから選ぶ」の 1 ページの件数
 const CUSTOM_PER_PAGE: usize = 15;
 
+/// Shared layout. Each device retains its own persistence and preview guards.
+pub fn pointer_panel(
+    ui: &mut egui::Ui, current: Option<pointer::PointerSettings>, message: &str,
+    lighting: &mut lighting::Panel, model: g600ctl::mouse_backup::Mouse, name: &str,
+) -> Option<(pointer::PointerSettings, bool)> {
+    let visuals = ui.visuals();
+    let muted = if visuals.dark_mode { theme::MUTED } else { visuals.weak_text_color() };
+    let frame = if visuals.dark_mode { theme::panel() } else {
+        theme::panel().fill(visuals.window_fill).stroke(visuals.widgets.inactive.bg_stroke)
+    };
+    frame.show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(theme::bold("カーソル・ホイール").size(theme::body_px() + 1.0));
+            ui.label(theme::note("Windows の設定（このPCのすべてのマウス共通）").color(muted));
+        });
+        let edit = current.and_then(|mut p| {
+            let mut live = false;
+            let mut commit = false;
+
+            ui.horizontal(|ui| {
+                let speed_label = tr("カーソルの速さ");
+                let speed_hint = tr(format!("1〜20（標準 {}）", pointer::SPEED_DEFAULT));
+                ui.add_sized(
+                    [theme::s(120.0), ui.spacing().interact_size.y],
+                    egui::Label::new(speed_label).truncate(),
+                ).on_hover_text(speed_hint);
+
+                let (changed, finished) = live_slider(
+                    ui, &mut p.speed, pointer::SPEED_MIN..=pointer::SPEED_MAX,
+                    false, 1.0, 46.0, checkbox_width(ui, "加速"),
+                );
+                live |= changed;
+                commit |= finished;
+                commit |= theme::chk(ui, &mut p.acceleration, "加速")
+                    .on_hover_text(tr("速く動かすとカーソルが加速する（ポインターの精度を高める）"))
+                    .changed();
+            });
+
+            let column_count = if ui.available_width() < 720.0 { 1 } else { 2 };
+            ui.columns(column_count, |columns| {
+                columns[0].horizontal(|ui| {
+                    ui.label(tr("スクロール行数"));
+                    let reserve = checkbox_width(ui, "1画面ずつ");
+                    ui.add_enabled_ui(!p.wheel_page, |ui| {
+                        let (changed, finished) = live_slider(
+                            ui, &mut p.wheel_lines, pointer::LINES_MIN..=pointer::LINES_MAX,
+                            true, 1.0, 46.0, reserve,
+                        );
+                        live |= changed;
+                        commit |= finished;
+                    });
+                    commit |= theme::chk(ui, &mut p.wheel_page, "1画面ずつ").changed();
+                });
+
+                let second = column_count - 1;
+                columns[second].horizontal(|ui| {
+                    ui.label(tr("横スクロール（チルト）"))
+                        .on_hover_text(tr(format!("1〜100 文字（標準 {}）", pointer::CHARS_DEFAULT)));
+                    let (changed, finished) = live_slider(
+                        ui, &mut p.wheel_chars, pointer::CHARS_MIN..=pointer::CHARS_MAX,
+                        true, 1.0, 46.0, label_width(ui, "文字", egui::TextStyle::Small),
+                    );
+                    live |= changed;
+                    commit |= finished;
+                    ui.label(theme::note("文字").color(muted));
+                });
+            });
+            (live || commit).then_some((p, commit))
+        });
+        if !message.is_empty() {
+            ui.colored_label(ui.visuals().error_fg_color, tr(message));
+        } else if current.is_none() {
+            ui.label(tr("Windowsの設定を読み取れません。"));
+        }
+        lighting.show(ui, model, name, muted);
+        edit
+    }).inner
+}
+
 impl App {
     pub(super) fn body(&mut self, ui: &mut egui::Ui, syncing: bool) -> f32 {
         egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
@@ -104,64 +184,12 @@ impl App {
 
     /// パネル「カーソル・ホイール」
     fn pointer_panel(&mut self, ui: &mut egui::Ui) {
-        theme::panel().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            theme::header(ui, "カーソル・ホイール", Some("Windows の設定（このPCのすべてのマウス共通）"));
-            let Some(mut p) = self.pointer else { if !self.pointer_message.is_empty() { ui.label(tr(&self.pointer_message)); } return; };
-            let mut live = false;
-            let mut commit = false;
-
-            ui.horizontal(|ui| {
-                let speed_label = tr("カーソルの速さ");
-                let speed_hint = tr(format!("1〜20（標準 {}）", pointer::SPEED_DEFAULT));
-                ui.add_sized(
-                    [theme::s(120.0), ui.spacing().interact_size.y],
-                    egui::Label::new(speed_label).truncate(),
-                ).on_hover_text(speed_hint);
-
-                let (changed, finished) = live_slider(
-                    ui, &mut p.speed, pointer::SPEED_MIN..=pointer::SPEED_MAX,
-                    false, 1.0, 46.0, checkbox_width(ui, "加速"),
-                );
-                live |= changed;
-                commit |= finished;
-                commit |= theme::chk(ui, &mut p.acceleration, "加速")
-                    .on_hover_text(tr("速く動かすとカーソルが加速する（ポインターの精度を高める）"))
-                    .changed();
-            });
-
-            let column_count = if ui.available_width() < 720.0 { 1 } else { 2 };
-            ui.columns(column_count, |columns| {
-                columns[0].horizontal(|ui| {
-                    ui.label(tr("スクロール行数"));
-                    let reserve = checkbox_width(ui, "1画面ずつ");
-                    ui.add_enabled_ui(!p.wheel_page, |ui| {
-                        let (changed, finished) = live_slider(
-                            ui, &mut p.wheel_lines, pointer::LINES_MIN..=pointer::LINES_MAX,
-                            true, 1.0, 46.0, reserve,
-                        );
-                        live |= changed;
-                        commit |= finished;
-                    });
-                    commit |= theme::chk(ui, &mut p.wheel_page, "1画面ずつ").changed();
-                });
-
-                let second = column_count - 1;
-                columns[second].horizontal(|ui| {
-                    ui.label(tr("横スクロール（チルト）"))
-                        .on_hover_text(tr(format!("1〜100 文字（標準 {}）", pointer::CHARS_DEFAULT)));
-                    let (changed, finished) = live_slider(
-                        ui, &mut p.wheel_chars, pointer::CHARS_MIN..=pointer::CHARS_MAX,
-                        true, 1.0, 46.0, label_width(ui, "文字", egui::TextStyle::Small),
-                    );
-                    live |= changed;
-                    commit |= finished;
-                    ui.label(theme::note("文字"));
-                });
-            });
-            if commit { self.set_pointer(p, true); } else if live { self.set_pointer(p, false); }
-            if !self.pointer_message.is_empty() { ui.colored_label(theme::ERROR,tr( &self.pointer_message)); }
-        });
+        if let Some((settings, persist)) = pointer_panel(
+            ui, self.pointer, &self.pointer_message, &mut self.lighting,
+            g600ctl::mouse_backup::Mouse::G600, "G600",
+        ) {
+            self.set_pointer(settings, persist);
+        }
     }
 
     /// プロファイルのタブ（右寄せにするかどうかは呼び出し側）
