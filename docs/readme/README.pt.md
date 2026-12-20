@@ -8,14 +8,14 @@ As atribuições de botões salvas no mouse funcionam mesmo após fechar o aplic
 
 ## Instalação
 
-Baixe **MMOMouseControl-Setup-0.12.13-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
+Baixe **MMOMouseControl-Setup-0.12.14-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
 
 Durante a atualização, o instalador fecha a cópia instalada antes de substituí-la. Se o aplicativo aguardar uma confirmação, responda e execute o instalador novamente.
 
-## Novidades da versão 0.12.13
+## Novidades da versão 0.12.14
 
-- Ao restaurar um backup do G600 ou G600r, o nível de DPI ativo no momento do backup é restaurado.
-- No M908, o aplicativo pede confirmação antes de descartar alterações de botões ao reconectar ou sair. Corrigimos uma falha que impedia fechar o aplicativo após um erro ao aplicar ajustes.
+- Adicionamos um link para as configurações de iluminação dinâmica do Windows caso alguns botões parem de funcionar ao iniciar o PC ou reconectar o mouse por USB.
+- Se isso acontecer, selecione o mouse nas Configurações e desative manualmente a iluminação dinâmica dele. O aplicativo não altera essa configuração.
 
 A instalação cria um atalho na área de trabalho. Na edição do GitHub, use **Configurações de atualização** para ativar a verificação ao iniciar. Ela vem desativada. A Microsoft Store gerencia as atualizações da sua edição. Quando houver uma nova versão, escolha **Atualizar** para baixar e iniciar o instalador verificado.
 
@@ -50,7 +50,7 @@ As capturas mostram configurações de exemplo.
 
 ![Atribuição de botões do G600r](../../screenshots/localized/pt/buttons.png)
 
-![Sobre o aplicativo 0.12.13](../../screenshots/localized/pt/about.png)
+![Sobre o aplicativo 0.12.14](../../screenshots/localized/pt/about.png)
 
 ## Compilar a partir do código-fonte
 

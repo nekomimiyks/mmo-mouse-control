@@ -166,32 +166,43 @@ pub struct App {
     update_drained: bool,
 }
 
+const LIGHTING_SETTINGS: &str = "ms-settings:personalization-lighting";
+
+pub(crate) fn lighting_dialog(
+    ctx: &egui::Context,
+    mouse: Mouse,
+    error: &mut Option<Mouse>,
+    launch: impl FnOnce(&str) -> bool,
+) -> bool {
+    let modal = egui::Modal::new(egui::Id::new(("mouse-lighting", mouse))).show(ctx, |ui| {
+        ui.set_max_width(420.0);
+        ui.heading(tr(format!("{} の動的ライティング", mouse.name())));
+        ui.label(tr(match mouse {
+            Mouse::G600 => "PC起動後やUSBの再接続後に、G7～G20などのボタンに割り当てた操作が効かなくなることがあります。",
+            Mouse::M908 => "PC起動後やUSBの再接続後に、サイドボタンなどに割り当てた操作が効かなくなることがあります。",
+        }));
+        ui.add_space(6.0);
+        ui.label(tr("この症状が出た場合は、Windowsの設定でこのマウスを選び、動的ライティングを手動でオフにしてください。"));
+        ui.add_space(6.0);
+        if ui.link(tr("動的ライティングの設定を開く")).clicked() {
+            if launch(LIGHTING_SETTINGS) { return true; }
+            *error = Some(mouse);
+        }
+        if *error == Some(mouse) {
+            ui.label(tr("設定を開けませんでした。Windowsの「設定」→「個人用設定」→「動的ライティング」を開いてください。"));
+        }
+        ui.button(tr("閉じる")).clicked()
+    });
+    modal.inner || modal.should_close()
+}
+
 impl App {
     fn show_lighting(&mut self, ctx: &egui::Context) {
-        if let Some(mouse) = self.lighting_error {
-            egui::Modal::new(egui::Id::new("g600-lighting-error")).show(ctx, |ui| {
-                ui.label(tr(format!("{}の照明設定を変更できませんでした。接続を確認してください。", mouse.name())));
-                if ui.button(tr("閉じる")).clicked() { self.lighting_error = None; }
-            });
-            return;
-        }
         let Some(lamp) = self.lamps.iter().find(|key| !self.answered_lamps.contains(*key)) else { return };
-        egui::Modal::new(egui::Id::new(("mouse-lighting", lamp))).show(ctx, |ui| {
-            ui.set_max_width(420.0);
-            ui.heading(tr(format!("{} の動的ライティング", lamp.mouse.name())));
-            ui.label(tr(match lamp.mouse {
-                Mouse::G600 => "PC起動後やUSBの再接続後に、G7～G20などのボタンに割り当てた操作が効かなくなることがあります。",
-                Mouse::M908 => "PC起動後やUSBの再接続後に、サイドボタンなどに割り当てた操作が効かなくなることがあります。",
-            }));
-            ui.label(tr("このマウスの動的ライティングをオフにしますか？"));
-            ui.horizontal(|ui| {
-                if ui.button(tr("はい")).clicked() {
-                    if !crate::hid_presence::disable_lamp(lamp) { self.lighting_error = Some(lamp.mouse); }
-                    self.answered_lamps.insert(lamp.clone());
-                }
-                if ui.button(tr("いいえ")).clicked() { self.answered_lamps.insert(lamp.clone()); }
-            });
-        });
+        if lighting_dialog(ctx, lamp.mouse, &mut self.lighting_error, crate::launch_uri) {
+            self.lighting_error = None;
+            self.answered_lamps.insert(lamp.clone());
+        }
     }
 
     pub fn new(ctx: &egui::Context, m908: ui::App, mut g600: gui::App, restart: StoreRestart) -> Self {
@@ -437,6 +448,55 @@ impl eframe::App for App {
 #[cfg(test)]
 mod tests {
     use super::Mouse::*;
+
+    #[test]
+    fn lighting_notice_only_launches_settings_on_link_click() {
+        use eframe::egui::{self, Event, PointerButton, RawInput, Shape};
+        for mouse in [G600, M908] {
+            for (link, success) in [(false, false), (true, true), (true, false)] {
+                let ctx = egui::Context::default();
+                let mut error = None;
+                let mut closed = false;
+                let mut calls = vec![];
+                let mut frame = |events| {
+                    ctx.run(RawInput { events, ..Default::default() }, |ctx| {
+                        closed = super::lighting_dialog(ctx, mouse, &mut error, |target| {
+                            calls.push(target.to_owned());
+                            success
+                        });
+                    })
+                };
+                // Let the modal center itself, then click the actual rendered control.
+                frame(vec![]);
+                frame(vec![]);
+                let output = frame(vec![]);
+                let label = super::tr(if link { "動的ライティングの設定を開く" } else { "閉じる" });
+                let pos = output.shapes.iter().find_map(|shape| match &shape.shape {
+                    Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect().center()),
+                    _ => None,
+                }).expect("lighting notice control");
+                for pressed in [true, false] {
+                    frame(vec![Event::PointerMoved(pos), Event::PointerButton {
+                        pos, button: PointerButton::Primary, pressed, modifiers: Default::default(),
+                    }]);
+                }
+                assert_eq!(closed, !link || success);
+                assert_eq!(error, (link && !success).then_some(mouse));
+                if link {
+                    assert_eq!(calls, ["ms-settings:personalization-lighting"]);
+                } else {
+                    assert!(calls.is_empty());
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "Opens the Windows Dynamic Lighting settings page"]
+    fn launch_lighting_settings_on_windows() {
+        assert!(crate::launch_uri(super::LIGHTING_SETTINGS));
+    }
 
     #[test]
     fn accumulates_removed_devices_across_list_changes() {

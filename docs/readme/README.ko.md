@@ -8,14 +8,14 @@ Windows 10/11(x64)용 다중 버튼 마우스 설정 도구입니다. 버튼 할
 
 ## 설치
 
-[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.13-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
+[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.14-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
 
 업데이트할 때 설치 프로그램이 실행 중인 설치본을 먼저 종료합니다. 앱에 확인 창이 열려 있다면 응답한 뒤 설치 프로그램을 다시 실행하세요.
 
-## 0.12.13 변경 사항
+## 0.12.14 변경 사항
 
-- G600 또는 G600r 백업을 복원하면 백업 당시 사용하던 DPI 슬롯이 복원됩니다.
-- M908을 다시 연결하거나 앱을 종료할 때 편집 중인 버튼 할당을 버리기 전에 확인합니다. 설정 적용 실패 시 앱을 종료할 수 없던 문제도 수정했습니다.
+- PC를 시작하거나 USB를 다시 연결한 후 일부 마우스 버튼이 작동하지 않을 때 사용할 수 있도록 Windows 동적 조명 설정 링크를 추가했습니다.
+- 이 문제가 발생하면 설정에서 해당 마우스를 선택하고 동적 조명을 직접 끄세요. 앱은 이 설정을 변경하지 않습니다.
 
 설치 시 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 **업데이트 설정**에서 시작 시 확인을 켤 수 있습니다. 기본적으로 꺼져 있습니다. Store 버전은 Microsoft Store에서 업데이트합니다. 새 버전이 있으면 **업데이트**를 눌러 검증된 설치 프로그램을 내려받아 실행합니다.
 
@@ -50,7 +50,7 @@ Windows 10/11(x64)용 다중 버튼 마우스 설정 도구입니다. 버튼 할
 
 ![G600r 버튼 할당](../../screenshots/localized/ko/buttons.png)
 
-![앱 정보 0.12.13](../../screenshots/localized/ko/about.png)
+![앱 정보 0.12.14](../../screenshots/localized/ko/about.png)
 
 ## 소스에서 빌드
 

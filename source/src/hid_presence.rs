@@ -80,15 +80,14 @@ fn enabled(key: &OpenKey) -> Option<bool> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct MouseLamp {
-    key: String,
     owner: String,
     pub mouse: Mouse,
 }
 
 impl MouseLamp {
-    fn from_owner(key: String, owner: String, mice: &[(String, Mouse)]) -> Option<Self> {
+    fn from_owner(owner: String, mice: &[(String, Mouse)]) -> Option<Self> {
         let mouse = mice.iter().find(|(id, _)| *id == owner)?.1;
-        Some(Self { key, owner, mouse })
+        Some(Self { owner, mouse })
     }
 }
 
@@ -106,24 +105,9 @@ pub fn enabled_lamps<'a>(interfaces: impl Iterator<Item = (&'a CStr, Mouse)>) ->
         let name = String::from_utf16_lossy(&name[..size as usize]);
         if open(&format!(r"{DEVICES}\{name}"), KEY_QUERY_VALUE).as_ref().and_then(enabled) != Some(true) { continue; }
         if let Some(lamp) = usb_owner(&format!(r"\\?\{name}"))
-            .and_then(|owner| MouseLamp::from_owner(name, owner, &mice)) { result.push(lamp); }
+            .and_then(|owner| MouseLamp::from_owner(owner, &mice)) { result.push(lamp); }
     }
     result
-}
-
-pub fn disable_lamp(lamp: &MouseLamp) -> bool {
-    let name = &lamp.key;
-    if name.contains('\\') || usb_owner(&format!(r"\\?\{name}")).as_ref() != Some(&lamp.owner) { return false; }
-    let Some(key) = open(&format!(r"{DEVICES}\{name}"), KEY_QUERY_VALUE | KEY_SET_VALUE) else { return false; };
-    if enabled(&key).is_none() { return false; }
-    let zero = 0u32.to_ne_bytes();
-    let result = unsafe { RegSetValueExW(key.0, wide(ENABLED).as_ptr(), 0, REG_DWORD, zero.as_ptr(), 4) };
-    if result != 0 || enabled(&key) != Some(false) { return false; }
-    // Notify Settings and other listeners without blocking on another application's window.
-    use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    std::thread::spawn(|| unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0,
-        wide(LIGHTING).as_ptr() as isize, SMTO_ABORTIFHUNG, 100, null_mut()) });
-    true
 }
 
 #[cfg(test)]
@@ -146,10 +130,10 @@ mod tests {
         let logi = r"USB\VID_046D&PID_C24A\B";
         let mice = vec![(logi.into(), Mouse::G600), (red.into(), Mouse::M908)];
         for (id, expected) in [(red, Mouse::M908), (logi, Mouse::G600)] {
-            let lamp = MouseLamp::from_owner("virtual-light".into(), id.into(), &mice).unwrap();
+            let lamp = MouseLamp::from_owner(id.into(), &mice).unwrap();
             assert_eq!(lamp.mouse, expected);
             assert_eq!(lamp.owner, id);
         }
-        assert!(MouseLamp::from_owner("old".into(), r"USB\VID_04D9&PID_FC4D\C".into(), &mice).is_none());
+        assert!(MouseLamp::from_owner(r"USB\VID_04D9&PID_FC4D\C".into(), &mice).is_none());
     }
 }

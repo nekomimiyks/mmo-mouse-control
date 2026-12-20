@@ -8,14 +8,14 @@ Les affectations de boutons enregistrées dans la souris restent actives après 
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.13-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.14-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.13
+## Nouveautés de la version 0.12.14
 
-- La restauration d’une sauvegarde G600 ou G600r rétablit désormais le niveau de DPI actif lors de la sauvegarde.
-- Pour la M908, une confirmation est demandée avant de perdre des modifications de boutons à la reconnexion ou à la fermeture. Correction d’un problème empêchant de quitter l’application après une erreur de réglage.
+- Un lien vers les paramètres d’éclairage dynamique de Windows est disponible si certains boutons cessent de fonctionner au démarrage du PC ou après une reconnexion USB.
+- Dans ce cas, sélectionnez la souris dans les paramètres et désactivez manuellement son éclairage dynamique. L’application ne modifie pas ce réglage.
 
 L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
@@ -50,7 +50,7 @@ Les captures illustrent des réglages d’exemple.
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
 
-![À propos de l’application 0.12.13](../../screenshots/localized/fr/about.png)
+![À propos de l’application 0.12.14](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

@@ -116,26 +116,8 @@ fn open_store(ctx: &egui::Context, launch_app: impl FnOnce() -> bool) {
     }
 }
 
-#[cfg(windows)]
 fn launch_store_app() -> bool {
-    use windows_sys::Win32::UI::{
-        Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW},
-        WindowsAndMessaging::SW_SHOWNORMAL,
-    };
-
-    let uri = g600ctl::gui::single::wide("ms-windows-store://publisher/?name=nekomimiyks");
-    // 指定していないシェル引数は、Windows APIの既定値（NULLまたは0）にする。
-    let mut request: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
-    request.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
-    request.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
-    request.lpFile = uri.as_ptr();
-    request.nShow = SW_SHOWNORMAL;
-    unsafe { ShellExecuteExW(&mut request) != 0 }
-}
-
-#[cfg(not(windows))]
-fn launch_store_app() -> bool {
-    false
+    crate::launch_uri("ms-windows-store://publisher/?name=nekomimiyks")
 }
 
 #[cfg(test)]

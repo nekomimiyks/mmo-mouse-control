@@ -8,14 +8,14 @@ Button assignments saved on the mouse work even after you close the app. You don
 
 ## Installation
 
-Download **MMOMouseControl-Setup-0.12.13-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
+Download **MMOMouseControl-Setup-0.12.14-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
 
 When updating, setup closes the running installed copy before replacing it. If the app is waiting for your response, finish the prompt and run setup again.
 
-## What’s new in 0.12.13
+## What’s new in 0.12.14
 
-- Restoring a G600 or G600r backup now restores the active DPI slot instead of resetting it to the default.
-- M908 now asks before discarding unfinished button assignments on reconnect or exit. Fixed a problem that could prevent the app from closing after a settings error.
+- Added a link to Windows Dynamic Lighting settings for cases where some mouse buttons stop working after startup or USB reconnection.
+- If this happens, select your mouse in Settings and turn off Dynamic Lighting for it manually. The app does not change this setting.
 
 Setup creates a desktop shortcut. In the GitHub edition, use **Update settings** to enable startup update checks. They are off by default. Microsoft Store manages updates for the Store edition. When a new version is found, choose **Update** to download and start the verified installer.
 
@@ -50,7 +50,7 @@ Screenshots show sample settings.
 
 ![G600r button assignments](../../screenshots/localized/en/buttons.png)
 
-![About the app 0.12.13](../../screenshots/localized/en/about.png)
+![About the app 0.12.14](../../screenshots/localized/en/about.png)
 
 ## Build from source
 

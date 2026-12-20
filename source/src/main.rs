@@ -14,6 +14,28 @@ mod update;
 use g600ctl::gui;
 use m908ctl::{device, identification};
 
+#[cfg(windows)]
+fn launch_uri(target: &str) -> bool {
+    use windows_sys::Win32::UI::{
+        Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW},
+        WindowsAndMessaging::SW_SHOWNORMAL,
+    };
+
+    let uri = g600ctl::gui::single::wide(target);
+    // 指定していないシェル引数は、Windows APIの既定値（NULLまたは0）にする。
+    let mut request: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    request.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+    request.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    request.lpFile = uri.as_ptr();
+    request.nShow = SW_SHOWNORMAL;
+    unsafe { ShellExecuteExW(&mut request) != 0 }
+}
+
+#[cfg(not(windows))]
+fn launch_uri(_target: &str) -> bool {
+    false
+}
+
 fn main() -> eframe::Result {
     let mut capture_args = std::env::args_os().skip(1);
     if capture_args.next().as_deref() == Some(std::ffi::OsStr::new("--sample-capture")) {
