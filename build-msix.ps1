@@ -78,15 +78,15 @@ try {
          IgnorableNamespaces="uap rescap">
   <Identity Name="$PackageIdentityName" Publisher="CN=5AE6A6DC-E993-473F-B455-E28AB21B84A6" Version="$version.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>MMO Mouse Control</DisplayName>
+    <DisplayName>ms-resource:AppTitle</DisplayName>
     <PublisherDisplayName>$escapedPublisherDisplayName</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
-  <Resources><Resource Language="en-us" /><Resource Language="ja-jp" /></Resources>
+  <Resources><Resource Language="ja-JP" /><Resource Language="en-US" /><Resource Language="ko-KR" /><Resource Language="zh-CN" /><Resource Language="zh-TW" /><Resource Language="de-DE" /><Resource Language="fr-FR" /><Resource Language="es-ES" /><Resource Language="pt-BR" /></Resources>
   <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
   <Applications>
     <Application Id="App" Executable="MMOMouseControl.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="MMO Mouse Control" Description="Configure supported MMO mice on Windows"
+      <uap:VisualElements DisplayName="ms-resource:AppTitle" Description="Configure supported MMO mice on Windows"
           Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent" />
     </Application>
   </Applications>
@@ -101,9 +101,21 @@ try {
   <index root="\" startIndexAt="\">
     <default><qualifier name="Language" value="en-US"/><qualifier name="Scale" value="100"/></default>
     <indexer-config type="folder" foldernameAsQualifier="true" filenameAsQualifier="true" qualifierDelimiter="."/>
+    <indexer-config type="resw" convertDotsToSlashes="true" initialPath=""/>
   </index>
 </resources>
 '@ | Set-Content -LiteralPath $config -Encoding utf8
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /define:STORE_BUILD,SHORTCUT_HELPER /codepage:65001 "/out:$stage\StoreShortcut.exe" "$PSScriptRoot\docs\store\StoreShortcut.cs"
+    if ($LASTEXITCODE) { throw 'StoreShortcut compilation failed' }
+    # Skip legacy installs even when they never wrote settings.
+    [DateTime]::UtcNow.Ticks | Set-Content -Encoding ASCII -LiteralPath (Join-Path $stage 'shortcut-build.txt')
+    # The same names are used for Partner Center reservations and Windows shell entries.
+    foreach ($row in Import-Csv -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'docs\store\titles.csv')) {
+        $folder = New-Item -ItemType Directory -Force -Path (Join-Path $stage ("Strings\" + $row.Language))
+        $title = [Security.SecurityElement]::Escape($row.Title)
+        '<root><data name="AppTitle" xml:space="preserve"><value>' + $title + '</value></data></root>' |
+            Set-Content -Encoding UTF8 -LiteralPath (Join-Path $folder.FullName 'Resources.resw')
+    }
     & $MakePri new /pr $stage /cf $config /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri') /o
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath (Join-Path $stage 'resources.pri'))) {
         throw 'MakePri could not index the Store icons.'

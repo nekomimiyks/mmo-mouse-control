@@ -9,6 +9,10 @@ pub struct Preview(pub ui::App);
 
 impl eframe::App for Preview {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        let title = tr(gui::i18n::TITLE);
+        if ctx.input(|i| i.viewport().title.as_ref() != Some(&title)) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        }
         self.0.tick(ctx);
         let header = crate::capture::sample_header(ctx, false, &mut false);
         self.0.draw(ctx, header, true);
@@ -227,6 +231,10 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        let title = tr(gui::i18n::TITLE);
+        if ctx.input(|i| i.viewport().title.as_ref() != Some(&title)) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        }
         if let Some(since) = self.restart.closing_since() {
             self.close_for_update(ctx, since);
             return;

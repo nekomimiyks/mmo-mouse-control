@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – Configuração de mouse multibotão
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Português**
 
@@ -8,15 +8,15 @@ As atribuições de botões salvas no mouse funcionam mesmo após fechar o aplic
 
 ## Instalação
 
-Baixe **MMOMouseControl-Setup-0.12.16-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
+Baixe **MMOMouseControl-Setup-0.12.17-x64.exe** em [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) e execute o arquivo. Se usava a versão portátil, selecione a pasta dela durante a instalação. No final, escolha **Sim** para abrir o aplicativo ou **Não** para sair.
 
 Durante a atualização, o instalador fecha a cópia instalada antes de substituí-la. Se o aplicativo aguardar uma confirmação, responda e execute o instalador novamente.
 
-## Novidades da versão 0.12.16
+## Novidades da versão 0.12.17
 
-As configurações do G600 e do M908 agora têm o mesmo layout. Na primeira execução, se a Iluminação Dinâmica do mouse estiver ativada, o aplicativo indica onde ajustá-la no Windows.
+O nome do aplicativo indica sua função no seu idioma. A versão do GitHub cria um atalho na área de trabalho apenas na primeira instalação.
 
-A instalação cria um atalho na área de trabalho. Na edição do GitHub, use **Configurações de atualização** para ativar a verificação ao iniciar. Ela vem desativada. A Microsoft Store gerencia as atualizações da sua edição. Quando houver uma nova versão, escolha **Atualizar** para baixar e iniciar o instalador verificado.
+A versão do GitHub só cria um atalho na área de trabalho na primeira instalação. Na edição do GitHub, use **Configurações de atualização** para ativar a verificação ao iniciar. Ela vem desativada. A Microsoft Store gerencia as atualizações da sua edição. Quando houver uma nova versão, escolha **Atualizar** para baixar e iniciar o instalador verificado.
 
 ## Fazer backup e restaurar configurações
 
@@ -49,7 +49,7 @@ As capturas mostram configurações de exemplo.
 
 ![Atribuição de botões do G600r](../../screenshots/localized/pt/buttons.png)
 
-![Sobre o aplicativo 0.12.16](../../screenshots/localized/pt/about.png)
+![Sobre o aplicativo 0.12.17](../../screenshots/localized/pt/about.png)
 
 ## Compilar a partir do código-fonte
 

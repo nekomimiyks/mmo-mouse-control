@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – 多鍵滑鼠設定
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · **繁體中文** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md)
 
@@ -8,15 +8,15 @@
 
 ## 安裝
 
-從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.16-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
+從 [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) 下載並執行 **MMOMouseControl-Setup-0.12.17-x64.exe**。如果曾使用可攜版，請在安裝時選取其資料夾。安裝完成後選擇 **是** 立即啟動，選擇 **否** 結束安裝。
 
 更新時，安裝程式會先關閉正在執行的已安裝版本。如果應用程式正在等待確認，請完成確認後重新執行安裝程式。
 
-## 0.12.16 更新內容
+## 0.12.17 更新內容
 
-統一了 G600 和 M908 的設定版面。首次啟動時，若滑鼠已啟用動態光效，應用程式會提示你前往 Windows 設定。
+應用程式名稱現在包含本地化功能說明。GitHub 版只在首次安裝時建立桌面捷徑，更新時不會還原已刪除的捷徑。
 
-安裝時建立桌面捷徑。GitHub 版可在 **更新設定** 中開啟啟動時檢查更新，預設關閉。商店版由 Microsoft Store 管理更新。 找到新版本時，選擇 **更新** 即可下載並啟動經過驗證的安裝程式。
+GitHub 版只在首次安裝時建立桌面捷徑。GitHub 版可在 **更新設定** 中開啟啟動時檢查更新，預設關閉。商店版由 Microsoft Store 管理更新。 找到新版本時，選擇 **更新** 即可下載並啟動經過驗證的安裝程式。
 
 ## 備份和還原設定
 
@@ -49,7 +49,7 @@
 
 ![G600r 按鍵指派](../../screenshots/localized/zh-Hant/buttons.png)
 
-![關於應用程式 0.12.16](../../screenshots/localized/zh-Hant/about.png)
+![關於應用程式 0.12.17](../../screenshots/localized/zh-Hant/about.png)
 
 ## 從原始碼建置
 

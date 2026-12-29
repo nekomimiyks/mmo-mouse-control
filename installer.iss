@@ -10,13 +10,15 @@
 
 [Setup]
 AppId={{41D603A5-E847-4039-B439-F667504F9A10}
-AppName=MMO Mouse Control
+AppName={code:ProductTitle}
+VersionInfoProductName=MMO Mouse Control
+VersionInfoDescription=MMO Mouse Control Setup
 AppVersion={#AppVersion}
 AppPublisher=nekomimiyks
 AppPublisherURL=https://github.com/nekomimiyks/mmo-mouse-control
 AppSupportURL=https://github.com/nekomimiyks/mmo-mouse-control/issues
 DefaultDirName={localappdata}\Programs\MMO Mouse Control
-DefaultGroupName=MMO Mouse Control
+DefaultGroupName={code:ProductTitle}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -66,10 +68,99 @@ Type: files; Name: "{app}\.mmo-first-launch"
 Type: files; Name: "{app}\.mmo-installed"
 
 [Icons]
-Name: "{autoprograms}\MMO Mouse Control"; Filename: "{app}\MMOMouseControl.exe"
-Name: "{autodesktop}\MMO Mouse Control"; Filename: "{app}\MMOMouseControl.exe"
+Name: "{autodesktop}\{code:ProductTitle}"; Filename: "{app}\MMOMouseControl.exe"; WorkingDir: "{app}"; Check: ShouldCreateDesktopLink
+Name: "{autoprograms}\{code:ProductTitle}"; Filename: "{app}\MMOMouseControl.exe"
 
 [Code]
+var
+  CreateDesktopLink: Boolean;
+  PreviousTitle: String;
+
+function WindowsUILanguage: Word;
+  external 'GetUserDefaultUILanguage@kernel32.dll stdcall';
+
+function ProductTitle(Param: String): String;
+var
+  Lang: Word;
+begin
+  Lang := WindowsUILanguage;
+  case Lang and $3FF of
+    $11: Result := 'MMO Mouse Control – 多ボタンマウス設定';
+    $12: Result := 'MMO Mouse Control – 다버튼 마우스 설정';
+    $04: if (Lang = $0404) or (Lang = $0C04) or (Lang = $1404) or (Lang = $7C04) then
+           Result := 'MMO Mouse Control – 多鍵滑鼠設定'
+         else Result := 'MMO Mouse Control – 多键鼠标设置';
+    $07: Result := 'MMO Mouse Control – Mehrtastenmaus konfigurieren';
+    $0C: Result := 'MMO Mouse Control – Réglages de souris multibouton';
+    $0A: Result := 'MMO Mouse Control – Ajustes de ratón multibotón';
+    $16: Result := 'MMO Mouse Control – Configuração de mouse multibotão';
+  else Result := 'MMO Mouse Control – Multi-Button Mouse Settings';
+  end;
+end;
+
+function ShouldCreateDesktopLink: Boolean;
+begin
+  Result := CreateDesktopLink;
+end;
+
+function OwnLink(Path: String): Boolean;
+var
+  Shell, Link: Variant;
+begin
+  Result := False;
+  if not FileExists(Path) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Path);
+    Result := (CompareText(Link.TargetPath, ExpandConstant('{app}\MMOMouseControl.exe')) = 0) and
+              (Link.Arguments = '');
+  except
+    Log('Could not verify shortcut ' + Path);
+  end;
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'ShortcutTitle', ProductTitle(''));
+end;
+
+procedure CheckInstall;
+begin
+  { Check before [Files] replaces the executable, including on silent upgrades. }
+  PreviousTitle := GetPreviousData('ShortcutTitle', 'MMO Mouse Control');
+  if (ExtractFileName(PreviousTitle) <> PreviousTitle) or
+     (Pos('MMO Mouse Control – ', PreviousTitle) <> 1) then
+    PreviousTitle := 'MMO Mouse Control';
+  CreateDesktopLink :=
+    not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{41D603A5-E847-4039-B439-F667504F9A10}_is1') and
+    not FileExists(ExpandConstant('{app}\MMOMouseControl.exe')) and
+    not FileExists(ExpandConstant('{app}\.mmo-installed')) and
+    not FileExists(ExpandConstant('{autodesktop}\MMO Mouse Control.lnk')) and
+    not FileExists(ExpandConstant('{autodesktop}\{code:ProductTitle}.lnk'));
+end;
+
+procedure MigrateLinks;
+var
+  OldDesktop, NewDesktop, OldStart: String;
+begin
+  OldDesktop := ExpandConstant('{autodesktop}\') + PreviousTitle + '.lnk';
+  NewDesktop := ExpandConstant('{autodesktop}\{code:ProductTitle}.lnk');
+  OldStart := ExpandConstant('{autoprograms}\') + PreviousTitle + '.lnk';
+  if (PreviousTitle <> ProductTitle('')) and OwnLink(OldStart) and OwnLink(ExpandConstant('{autoprograms}\{code:ProductTitle}.lnk')) then
+    DeleteFile(OldStart);
+  if OwnLink(OldDesktop) and not FileExists(NewDesktop) then
+    RenameFile(OldDesktop, NewDesktop);
+end;
+
+procedure RemoveMigratedLink;
+var
+  Path: String;
+begin
+  Path := ExpandConstant('{autodesktop}\{code:ProductTitle}.lnk');
+  if OwnLink(Path) then DeleteFile(Path);
+end;
+
+
 const
   ProcessQueryLimitedInformation = $1000;
   ProcessSynchronize = $100000;
@@ -111,6 +202,15 @@ begin
   Result := '';
   TargetPath := ExpandConstant('{app}\MMOMouseControl.exe');
   Window := FindWindowByWindowName('MMO Mouse Control');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – 多ボタンマウス設定');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – Multi-Button Mouse Settings');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – 다버튼 마우스 설정');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – 多键鼠标设置');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – 多鍵滑鼠設定');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – Mehrtastenmaus konfigurieren');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – Réglages de souris multibouton');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – Ajustes de ratón multibotón');
+  if Window = 0 then Window := FindWindowByWindowName('MMO Mouse Control – Configuração de mouse multibotão');
   if Window = 0 then
     Exit;
   if GetWindowThreadProcessId(Window, ProcessId) = 0 then
@@ -198,6 +298,8 @@ var
   SourceDir, DataRoot: String;
   ResultCode: Integer;
 begin
+  if CurStep = ssInstall then CheckInstall;
+  if CurStep = ssPostInstall then MigrateLinks;
   if CurStep = ssInstall then
     FreshInstall := not FileExists(ExpandConstant('{app}\.mmo-installed'));
   if CurStep = ssPostInstall then begin
@@ -217,4 +319,9 @@ begin
                   ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ResultCode) then
         MsgBox(CustomMessage('LaunchFailed'), mbError, MB_OK);
   end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then RemoveMigratedLink;
 end;

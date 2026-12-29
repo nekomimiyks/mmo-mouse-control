@@ -63,6 +63,12 @@ fn catalog() -> &'static Vec<Entry> {
     })
 }
 
+pub const TITLE: &str = "MMO Mouse Control – 多ボタンマウス設定";
+
+pub fn window_titles() -> impl Iterator<Item = String> {
+    (1..LANGUAGES.len()).map(|lang| translate(TITLE, lang, 0))
+}
+
 pub fn tr(text: impl AsRef<str>) -> String { translate(text.as_ref(), CURRENT.load(Ordering::Relaxed), 0) }
 
 fn translate(text: &str, language: usize, depth: usize) -> String {

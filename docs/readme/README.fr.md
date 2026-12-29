@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – Réglages de souris multibouton
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt.md)
 
@@ -8,15 +8,15 @@ Les affectations de boutons enregistrées dans la souris restent actives après 
 
 ## Installation
 
-Téléchargez **MMOMouseControl-Setup-0.12.16-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
+Téléchargez **MMOMouseControl-Setup-0.12.17-x64.exe** depuis [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) et exécutez-le. Si vous utilisiez la version portable, sélectionnez son dossier pendant l’installation. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter.
 
 Lors d’une mise à jour, le programme ferme l’application installée avant de la remplacer. Si l’application attend une confirmation, répondez puis relancez l’installation.
 
-## Nouveautés de la version 0.12.16
+## Nouveautés de la version 0.12.17
 
-Les réglages des G600 et M908 ont désormais la même disposition. Au premier lancement, si l’éclairage dynamique de la souris est actif, l’application indique où le régler dans Windows.
+Le nom de l’application indique sa fonction dans votre langue. La version GitHub crée un raccourci sur le bureau uniquement à la première installation.
 
-L’installation crée un raccourci sur le bureau. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
+La version GitHub crée un raccourci sur le bureau uniquement lors de la première installation. Dans l’édition GitHub, activez la vérification au démarrage dans **Paramètres de mise à jour**. Elle est désactivée par défaut. Microsoft Store gère les mises à jour de son édition. Lorsqu’une nouvelle version est disponible, choisissez **Mettre à jour** pour télécharger et lancer le programme d’installation vérifié.
 
 ## Sauvegarder et restaurer les réglages
 
@@ -49,7 +49,7 @@ Les captures illustrent des réglages d’exemple.
 
 ![Affectation des boutons de la G600r](../../screenshots/localized/fr/buttons.png)
 
-![À propos de l’application 0.12.16](../../screenshots/localized/fr/about.png)
+![À propos de l’application 0.12.17](../../screenshots/localized/fr/about.png)
 
 ## Compiler depuis les sources
 

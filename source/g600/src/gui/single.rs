@@ -41,15 +41,17 @@ pub fn acquire() -> Option<InstanceGuard> {
     let error = unsafe { sys::GetLastError() };
     if handle == 0 {
         let message = wide(&std::io::Error::from_raw_os_error(error as i32).to_string());
-        unsafe { sys::MessageBoxW(0, message.as_ptr(), wide(WINDOW_TITLE).as_ptr(), 0x10); }
+        unsafe { sys::MessageBoxW(0, message.as_ptr(), wide(&super::i18n::tr(super::i18n::TITLE)).as_ptr(), 0x10); }
         return None;
     }
     if error != sys::ERROR_ALREADY_EXISTS { return Some(InstanceGuard(handle)); }
     drop(InstanceGuard(handle));
-    let title = wide(WINDOW_TITLE);
+    let titles: Vec<_> = super::i18n::window_titles().map(|s| wide(&s))
+        .chain(std::iter::once(wide(WINDOW_TITLE))).collect();
     // 既存のプロセスがまだウィンドウを作っている最中のこともあるので少し待って探す
     for _ in 0..20 {
-        let hwnd = unsafe { sys::FindWindowW(std::ptr::null(), title.as_ptr()) };
+        let hwnd = titles.iter().map(|title| unsafe { sys::FindWindowW(std::ptr::null(), title.as_ptr()) })
+            .find(|&hwnd| hwnd != 0).unwrap_or(0);
         if hwnd != 0 {
             unsafe {
                 if sys::IsIconic(hwnd) != 0 { sys::ShowWindow(hwnd, sys::SW_RESTORE); }

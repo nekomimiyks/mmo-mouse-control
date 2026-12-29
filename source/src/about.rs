@@ -1,5 +1,5 @@
 use eframe::egui;
-use g600ctl::gui::{i18n::tr, single::WINDOW_TITLE};
+use g600ctl::gui::i18n::{tr, TITLE};
 
 const GITHUB: &str = "https://github.com/nekomimiyks";
 const STORE_WEB: &str = "https://apps.microsoft.com/search/publisher?name=nekomimiyks";
@@ -66,8 +66,8 @@ pub fn show(ctx: &egui::Context, open: &mut bool) {
                 .inner_margin(egui::Margin::symmetric(28, 23))
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 8.0;
-                    ui.horizontal(|ui| {
-                        ui.label(WINDOW_TITLE);
+                    ui.vertical(|ui| {
+                        ui.label(tr(TITLE));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 egui::RichText::new(format!(

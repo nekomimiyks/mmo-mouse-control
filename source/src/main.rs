@@ -68,6 +68,11 @@ fn main() -> eframe::Result {
     };
     // Check before settings migration creates the Store data directory.
     let first_launch = !preview && first_launch::claim();
+    if first_launch && update::is_packaged() && std::env::args_os().len() == 1 {
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::process::Command::new(exe.with_file_name("StoreShortcut.exe")).spawn();
+        }
+    }
     if !preview {
         if let Err(error) = settings_backup::apply_pending() {
             settings_backup::show_startup_error(&error);

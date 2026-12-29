@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – Multi-Button Mouse Settings
 
 [日本語](../../README.md) · **English** · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md)
 
@@ -8,15 +8,15 @@ Button assignments saved on the mouse work even after you close the app. You don
 
 ## Installation
 
-Download **MMOMouseControl-Setup-0.12.16-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
+Download **MMOMouseControl-Setup-0.12.17-x64.exe** from [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) and run it. If you used the portable version, select its folder during setup. At the end, choose **Yes** to start now or **No** to close setup.
 
 When updating, setup closes the running installed copy before replacing it. If the app is waiting for your response, finish the prompt and run setup again.
 
-## What’s new in 0.12.16
+## What’s new in 0.12.17
 
-The G600 and M908 settings now share a consistent layout. On first launch, the app points you to Windows settings if Dynamic Lighting is enabled for your mouse.
+The app name now describes its function in your language. The GitHub installer creates a desktop shortcut only on first install. Updates leave deleted shortcuts removed.
 
-Setup creates a desktop shortcut. In the GitHub edition, use **Update settings** to enable startup update checks. They are off by default. Microsoft Store manages updates for the Store edition. When a new version is found, choose **Update** to download and start the verified installer.
+The GitHub installer creates a desktop shortcut only on the first installation. In the GitHub edition, use **Update settings** to enable startup update checks. They are off by default. Microsoft Store manages updates for the Store edition. When a new version is found, choose **Update** to download and start the verified installer.
 
 ## Back up and restore settings
 
@@ -49,7 +49,7 @@ Screenshots show sample settings.
 
 ![G600r button assignments](../../screenshots/localized/en/buttons.png)
 
-![About the app 0.12.16](../../screenshots/localized/en/about.png)
+![About the app 0.12.17](../../screenshots/localized/en/about.png)
 
 ## Build from source
 

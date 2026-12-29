@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – 다버튼 마우스 설정
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md)
 
@@ -8,15 +8,15 @@ Windows 10/11(x64)용 다중 버튼 마우스 설정 도구입니다. 버튼 할
 
 ## 설치
 
-[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.16-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
+[GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest)에서 **MMOMouseControl-Setup-0.12.17-x64.exe**를 다운로드하고 실행하세요. 휴대용 버전을 사용했다면 설치 중에 해당 폴더를 선택하세요. 설치 후 **예**를 선택하면 실행되고 **아니요**를 선택하면 종료됩니다.
 
 업데이트할 때 설치 프로그램이 실행 중인 설치본을 먼저 종료합니다. 앱에 확인 창이 열려 있다면 응답한 뒤 설치 프로그램을 다시 실행하세요.
 
-## 0.12.16 변경 사항
+## 0.12.17 변경 사항
 
-G600과 M908의 설정 화면 배치를 통일했습니다. 처음 실행할 때 마우스의 동적 조명이 켜져 있으면 Windows 설정으로 안내합니다.
+앱 이름에 한국어 기능 설명을 추가했습니다. GitHub 버전은 처음 설치할 때만 바탕 화면 바로 가기를 만듭니다.
 
-설치 시 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 **업데이트 설정**에서 시작 시 확인을 켤 수 있습니다. 기본적으로 꺼져 있습니다. Store 버전은 Microsoft Store에서 업데이트합니다. 새 버전이 있으면 **업데이트**를 눌러 검증된 설치 프로그램을 내려받아 실행합니다.
+GitHub 버전은 처음 설치할 때만 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 **업데이트 설정**에서 시작 시 확인을 켤 수 있습니다. 기본적으로 꺼져 있습니다. Store 버전은 Microsoft Store에서 업데이트합니다. 새 버전이 있으면 **업데이트**를 눌러 검증된 설치 프로그램을 내려받아 실행합니다.
 
 ## 설정 백업 및 복원
 
@@ -49,7 +49,7 @@ G600과 M908의 설정 화면 배치를 통일했습니다. 처음 실행할 때
 
 ![G600r 버튼 할당](../../screenshots/localized/ko/buttons.png)
 
-![앱 정보 0.12.16](../../screenshots/localized/ko/about.png)
+![앱 정보 0.12.17](../../screenshots/localized/ko/about.png)
 
 ## 소스에서 빌드
 

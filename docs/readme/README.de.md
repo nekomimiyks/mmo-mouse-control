@@ -1,4 +1,4 @@
-# MMO Mouse Control
+# MMO Mouse Control – Mehrtastenmaus konfigurieren
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · **Deutsch** · [Português](README.pt.md)
 
@@ -8,15 +8,15 @@ Auf der Maus gespeicherte Tastenbelegungen funktionieren auch nach dem Schließe
 
 ## Installation
 
-Lade **MMOMouseControl-Setup-0.12.16-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
+Lade **MMOMouseControl-Setup-0.12.17-x64.exe** über [GitHub Releases](https://github.com/nekomimiyks/mmo-mouse-control/releases/latest) herunter und führe die Datei aus. Falls du die portable Version genutzt hast, wähle ihren Ordner im Setup. Wähle am Ende **Ja** zum Starten oder **Nein** zum Beenden.
 
 Beim Aktualisieren beendet das Setup die laufende installierte App vor dem Austausch. Wenn die App auf eine Bestätigung wartet, bestätige sie und starte das Setup erneut.
 
-## Neu in 0.12.16
+## Neu in 0.12.17
 
-Die Einstellungen für G600 und M908 sind jetzt einheitlich angeordnet. Ist die dynamische Beleuchtung für die Maus aktiviert, erscheint beim ersten Start ein Hinweis auf die Windows-Einstellungen.
+Der App-Name beschreibt die Funktion in Ihrer Sprache. Die GitHub-Version erstellt nur bei der Erstinstallation eine Desktopverknüpfung.
 
-Die Installation erstellt eine Desktopverknüpfung. In der GitHub-Ausgabe kannst du unter **Update-Einstellungen** die Prüfung beim Start aktivieren. Sie ist standardmäßig aus. Microsoft Store verwaltet die Updates der Store-Ausgabe. Wähle bei einer neuen Version **Aktualisieren**, um das geprüfte Installationsprogramm herunterzuladen und zu starten.
+Die GitHub-Version erstellt nur bei der Erstinstallation eine Desktopverknüpfung. In der GitHub-Ausgabe kannst du unter **Update-Einstellungen** die Prüfung beim Start aktivieren. Sie ist standardmäßig aus. Microsoft Store verwaltet die Updates der Store-Ausgabe. Wähle bei einer neuen Version **Aktualisieren**, um das geprüfte Installationsprogramm herunterzuladen und zu starten.
 
 ## Einstellungen sichern und wiederherstellen
 
@@ -49,7 +49,7 @@ Die Screenshots zeigen Beispieleinstellungen.
 
 ![G600r-Tastenbelegung](../../screenshots/localized/de/buttons.png)
 
-![Über die App 0.12.16](../../screenshots/localized/de/about.png)
+![Über die App 0.12.17](../../screenshots/localized/de/about.png)
 
 ## Aus dem Quellcode bauen
 

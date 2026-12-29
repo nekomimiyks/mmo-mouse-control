@@ -121,7 +121,7 @@ impl Updates {
         let mut open = self.open;
         egui::Window::new(tr("更新設定")).id(egui::Id::new("update-settings"))
             .open(&mut open).resizable(false).show(ctx, |ui| {
-                ui.label(format!("MMO Mouse Control {}", env!("CARGO_PKG_VERSION")));
+                ui.label(format!("{} {}", tr(g600ctl::gui::i18n::TITLE), env!("CARGO_PKG_VERSION")));
                 if self.packaged {
                     ui.label(tr("Microsoft Storeで更新を管理します。"));
                     return;
